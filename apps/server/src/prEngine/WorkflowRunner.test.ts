@@ -62,6 +62,7 @@ function preview(overrides: Partial<WorkflowPreview> = {}): WorkflowPreview {
     },
     base: null,
     pr,
+    prSeenAt: 2_000,
     issue: null,
     run: null,
     loaded: true,
@@ -112,6 +113,7 @@ function harness(
   const calls: string[] = [];
   const links: Array<{ sessionId: string; link: SessionPrLink }> = [];
   const turns: Array<{ sessionId: string; prompt: string }> = [];
+  const seenTimes: number[] = [];
   const sessions = [...(options.sessions ?? [])];
   const state = { failTurn: options.failTurn ?? false };
   const deps: WorkflowRunnerDeps = {
@@ -150,8 +152,9 @@ function harness(
     },
     linkIssue: () => calls.push("linkIssue"),
     linkRun: () => calls.push("linkRun"),
-    markPrSeen: (sessionId, _ref, headSha) => {
+    markPrSeen: (sessionId, _ref, headSha, seenAt) => {
       calls.push(`seen:${sessionId}:${headSha}`);
+      seenTimes.push(seenAt);
     },
     markIssueSeen: () => calls.push("seenIssue"),
     markRunSeen: () => calls.push("seenRun"),
@@ -165,7 +168,7 @@ function harness(
       calls.push(`notice:${sessionId}:${text}`);
     }
   };
-  return { runner: new WorkflowRunner(deps), calls, links, turns, state };
+  return { runner: new WorkflowRunner(deps), calls, links, turns, seenTimes, state };
 }
 
 describe("WorkflowRunner", () => {
@@ -209,6 +212,18 @@ describe("WorkflowRunner", () => {
     expect(turns[0]?.prompt).toBe(
       "do it\n\nYou are on branch cw/new, not the PR head. To update PR #42, push with: git push origin HEAD:fix"
     );
+  });
+
+  it("marks the PR seen through checks that finished after its last update", async () => {
+    const withLateChecks = preview({ prSeenAt: 2_700 });
+    const created = harness({ preview: withLateChecks });
+    await created.runner.run(request());
+    expect(created.links[0]?.link.lastSeenAt).toBe(2_700);
+    expect(created.seenTimes).toEqual([2_700]);
+
+    const continued = harness({ preview: withLateChecks, sessions: [session("sess_a")] });
+    await continued.runner.run(request({ continueSessionId: "sess_a" }));
+    expect(continued.seenTimes).toEqual([2_700]);
   });
 
   it("reuses a linked worktree only when cw-code owns it", async () => {

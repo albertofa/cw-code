@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { PrCheck, PrDetail, PrTimelineItem, SessionPrLink } from "@cw-code/contracts";
-import { detailNeedsRefresh, detailRefreshKey, firstUnseenIndex, hasUnseen, seenThrough, updatesSince } from "./prUpdates.js";
+import { detailNeedsRefresh, detailRefreshKey, detailSeenThrough, firstUnseenIndex, hasUnseen, seenThrough, updatesSince } from "./prUpdates.js";
 
 function basePr(overrides: Partial<PrDetail> = {}): PrDetail {
   return {
@@ -427,6 +427,24 @@ describe("seenThrough", () => {
     expect(seenThrough(basePr({ updatedAt: 1_000 }), [{ kind: "comment", at: 1_500, actor: "x", summary: "", actionable: true }])).toBe(1_500);
     expect(seenThrough(basePr({ updatedAt: 2_000 }), [])).toBe(2_000);
     expect(seenThrough(null, [])).toBeNull();
+  });
+});
+
+describe("detailSeenThrough", () => {
+  it("covers checks that finished after the PR's updatedAt, so a link seen through it reports no update", () => {
+    const checkRuns: PrCheck[] = [
+      { name: "build", workflow: "ci", status: "success", url: null, runId: 1, completedAt: 1_200 },
+      { name: "queued", workflow: "ci", status: "pending", url: null, runId: 2, completedAt: null }
+    ];
+    const detail = basePr({ updatedAt: 1_000, ci: "passing", checkRuns, checks: { total: 1, passed: 1, failed: 0, pending: 0 } });
+    expect(updatesSince(detail, baseLink({ lastSeenAt: detail.updatedAt }))).toHaveLength(1);
+    expect(detailSeenThrough(detail)).toBe(1_200);
+    expect(updatesSince(detail, baseLink({ lastSeenAt: detailSeenThrough(detail) }))).toEqual([]);
+  });
+
+  it("is the PR's updatedAt when nothing is newer", () => {
+    const timeline: PrTimelineItem[] = [{ kind: "comment", at: 900, actor: "bob", body: "" }];
+    expect(detailSeenThrough(basePr({ updatedAt: 1_000, timeline }))).toBe(1_000);
   });
 });
 

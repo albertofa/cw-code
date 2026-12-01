@@ -57,6 +57,14 @@ export function seenThrough(pr: PrSummary | null | undefined, updates: PrUpdate[
   return times.length > 0 ? Math.max(...times) : null;
 }
 
+/** Latest activity a detail holds. A check run finishing does not move the PR's `updatedAt`, so that alone misses it. */
+export function detailSeenThrough(detail: PrDetail): number {
+  let latest = detail.updatedAt;
+  for (const item of detail.timeline) latest = Math.max(latest, item.at);
+  for (const check of detail.checkRuns) latest = Math.max(latest, check.completedAt ?? 0);
+  return latest;
+}
+
 function isViewer(detail: PrDetail, login: string): boolean {
   return detail.viewerLogin !== "" && login === detail.viewerLogin;
 }

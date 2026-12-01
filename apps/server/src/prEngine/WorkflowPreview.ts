@@ -29,7 +29,7 @@ import { attributionText, resolveTemplate } from "@cw-code/shared/workflowTempla
 import { issueKey, runKey } from "../github/prLinks.js";
 import { needsFailedLogs, needsRunFailedLogs, startsAutoFollowUp } from "./babysit.js";
 import { summaryOf } from "./PrStore.js";
-import { updatesSince } from "./prUpdates.js";
+import { detailSeenThrough, updatesSince } from "./prUpdates.js";
 import {
   babysittingSession,
   issueTemplateVars,
@@ -342,6 +342,7 @@ export class WorkflowPreviewService {
       harness,
       base: subject.kind === "issue" ? resolveIssueBase() : subject.kind === "run" ? resolveRunBase(cachedRun) : null,
       pr: data.pr,
+      prSeenAt: data.prSeenAt,
       issue: data.issue,
       run: cachedRun ?? null,
       loaded: data.loaded,
@@ -366,6 +367,7 @@ export class WorkflowPreviewService {
     retry: boolean
   ): Promise<{
     pr: PrSummary | null;
+    prSeenAt: number | null;
     issue: IssueDetail | null;
     loaded: boolean;
     error: string | null;
@@ -391,7 +393,16 @@ export class WorkflowPreviewService {
               })
             : null;
         const card = pr.detail ? summaryOf(pr.detail) : (pr.summary ?? null);
-        return { pr: card, issue: null, loaded: pr.detail !== undefined && logs.ready, error: pr.detail ? null : pr.error, logsNeeded, logs, vars };
+        return {
+          pr: card,
+          prSeenAt: pr.detail ? detailSeenThrough(pr.detail) : null,
+          issue: null,
+          loaded: pr.detail !== undefined && logs.ready,
+          error: pr.detail ? null : pr.error,
+          logsNeeded,
+          logs,
+          vars
+        };
       }
       case "issue": {
         const read = await this.issues.read(issueKey(subject.ref), () => this.deps.issueDetail(subject.ref), true, retry);
@@ -399,14 +410,14 @@ export class WorkflowPreviewService {
         const key = issueKey(subject.ref);
         const link = updateSession?.issues?.find((item) => issueKey(item.ref) === key);
         const vars = hasWorkflow && issue ? issueTemplateVars(issue, { link, attribution, harness }) : null;
-        return { pr: null, issue, loaded: issue !== null, error: "error" in read ? read.error : null, logsNeeded: false, logs: NO_LOGS, vars };
+        return { pr: null, prSeenAt: null, issue, loaded: issue !== null, error: "error" in read ? read.error : null, logsNeeded: false, logs: NO_LOGS, vars };
       }
       case "run": {
         const logsNeeded = needsRunFailedLogs(template);
         const logs = logsNeeded ? await this.runLogs(subject.ref, cachedRun, retry) : NO_LOGS;
         const opts = { failedLogs: logs.text, attribution, harness };
         const vars = hasWorkflow && logs.ready ? (cachedRun ? runTemplateVars(cachedRun, opts) : runRefTemplateVars(subject.ref, opts)) : null;
-        return { pr: null, issue: null, loaded: logs.ready, error: null, logsNeeded, logs, vars };
+        return { pr: null, prSeenAt: null, issue: null, loaded: logs.ready, error: null, logsNeeded, logs, vars };
       }
     }
   }

@@ -217,6 +217,14 @@ describe("WorkflowPreviewService.preview", () => {
     expect(preview.pr?.headRefOid).toBe("new");
   });
 
+  it("reports the PR seen time through checks that finished after its last update", async () => {
+    const h = harness();
+    expect((await h.service.preview(request())).prSeenAt).toBe(2_000);
+    h.details.set(prKey(ref), detail({ checkRuns: [{ name: "test", workflow: "ci", status: "failure", url: null, runId: 9, completedAt: 2_700 }] }));
+    expect((await h.service.preview(request())).prSeenAt).toBe(2_700);
+    expect((await harness({ withDetail: false }).service.preview(request())).prSeenAt).toBeNull();
+  });
+
   it("only offers a linked worktree workspace when cw-code owns it", async () => {
     const linked = session({ prs: [link()], worktreePath: "/foreign/wt" });
 
