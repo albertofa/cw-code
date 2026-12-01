@@ -91,6 +91,10 @@ function loadedPr(preview: WorkflowPreview): PrSummary {
   return preview.pr;
 }
 
+function prSeenAt(preview: WorkflowPreview, pr: PrSummary): number {
+  return Math.max(pr.updatedAt, preview.prSeenAt ?? 0);
+}
+
 function loadedIssue(preview: WorkflowPreview): IssueDetail {
   if (!preview.issue) throw new Error("issue details are not loaded");
   return preview.issue;
@@ -295,7 +299,7 @@ export class WorkflowRunner {
           origin: "workflow",
           workflowId,
           lastSeenSha: deferSeen ? "" : pr.headRefOid,
-          lastSeenAt: deferSeen ? 0 : pr.updatedAt
+          lastSeenAt: deferSeen ? 0 : prSeenAt(preview, pr)
         });
         return;
       }
@@ -318,7 +322,7 @@ export class WorkflowRunner {
     const { subject } = preview;
     switch (subject.kind) {
       case "pr":
-        if (preview.pr && preview.error === null) this.deps.markPrSeen(sessionId, subject.ref, preview.pr.headRefOid, preview.pr.updatedAt);
+        if (preview.pr && preview.error === null) this.deps.markPrSeen(sessionId, subject.ref, preview.pr.headRefOid, prSeenAt(preview, preview.pr));
         return;
       case "issue":
         if (preview.issue) this.deps.markIssueSeen(sessionId, subject.ref, issueDataTime(preview.issue));

@@ -64,6 +64,8 @@ export interface WorkflowPreview {
   harness: WorkflowHarnessResult | null;
   base: WorkflowBase | null;
   pr: PrSummary | null;
+  /** Latest activity the loaded PR data holds (finished checks included); null until the PR detail is loaded. */
+  prSeenAt: number | null;
   issue: IssueDetail | null;
   run: WorkflowRunSummary | null;
   loaded: boolean;
