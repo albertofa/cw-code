@@ -581,30 +581,32 @@ export function ThreadView({ hidden = false }: { hidden?: boolean }) {
     );
   };
 
-  const renderAnswer = (m: ChatMessage): ReactNode => {
-    const body = renderNode({ kind: "msg", msg: m });
-    if (m.id === streamingId) return body;
-    return (
-      <div key={m.id} className="msg-assistant-wrap">
-        {body}
-        <MessageMeta text={m.text} timestamp={m.timestamp} className="msg-assistant-meta" />
-      </div>
-    );
-  };
-
-  const renderPinnedAnswer = (pinned: ChatMessage[]): ReactNode[] => {
+  const renderPinnedAnswer = (pinned: ChatMessage[]): ReactNode => {
+    if (pinned.length === 0) return null;
     let primary = 0;
     for (let i = 1; i < pinned.length; i++) {
       if (pinned[i].text.length > pinned[primary].text.length) primary = i;
     }
-    return pinned.map((m, i) =>
+    const parts = pinned.map((m, i) =>
       i === primary ? (
-        renderAnswer(m)
+        renderNode({ kind: "msg", msg: m })
       ) : (
         <div className="turn-pinned-cont" key={m.id}>
-          {renderAnswer(m)}
+          {renderNode({ kind: "msg", msg: m })}
         </div>
       )
+    );
+    const last = pinned[pinned.length - 1];
+    if (pinned.some((m) => m.id === streamingId)) return parts;
+    return (
+      <div className="msg-assistant-wrap">
+        {parts}
+        <MessageMeta
+          text={pinned.map((m) => m.text).join("\n\n")}
+          timestamp={last.timestamp}
+          className="msg-assistant-meta"
+        />
+      </div>
     );
   };
 

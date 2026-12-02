@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 const CURRENCY_SYMBOLS: Record<string, string> = { USD: "$", EUR: "€", GBP: "£", BRL: "R$" };
 
@@ -13,13 +13,45 @@ export function formatCostUsd(costUsd: number | null): string {
 
 const RELATIVE_TIME_REFRESH_MS = 30000;
 
+interface Ticker {
+  now: number;
+  timer: number | undefined;
+  listeners: Set<() => void>;
+}
+
+const tickers = new Map<number, Ticker>();
+
+function tickerFor(intervalMs: number): Ticker {
+  let ticker = tickers.get(intervalMs);
+  if (!ticker) {
+    ticker = { now: Date.now(), timer: undefined, listeners: new Set() };
+    tickers.set(intervalMs, ticker);
+  }
+  return ticker;
+}
+
+function subscribeTicker(intervalMs: number, listener: () => void): () => void {
+  const ticker = tickerFor(intervalMs);
+  ticker.listeners.add(listener);
+  if (ticker.timer === undefined) {
+    ticker.now = Date.now();
+    ticker.timer = window.setInterval(() => {
+      ticker.now = Date.now();
+      for (const notify of ticker.listeners) notify();
+    }, intervalMs);
+  }
+  return () => {
+    ticker.listeners.delete(listener);
+    if (ticker.listeners.size === 0) {
+      window.clearInterval(ticker.timer);
+      tickers.delete(intervalMs);
+    }
+  };
+}
+
 export function useNow(intervalMs: number = RELATIVE_TIME_REFRESH_MS): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
-    return () => window.clearInterval(id);
-  }, [intervalMs]);
-  return now;
+  const subscribe = useCallback((listener: () => void) => subscribeTicker(intervalMs, listener), [intervalMs]);
+  return useSyncExternalStore(subscribe, () => tickerFor(intervalMs).now);
 }
 
 function shortDuration(ms: number): string {

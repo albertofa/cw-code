@@ -1819,12 +1819,13 @@ body.session-dragging * {
 .msg-assistant-wrap {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
   min-width: 0;
 }
 
 .msg-assistant-meta {
   justify-content: flex-start;
+  margin-top: -6px;
 }
 
 .msg-user-wrap:hover .msg-meta,

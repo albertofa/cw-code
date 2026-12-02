@@ -1,36 +1,14 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useNotifs } from "./Notifications.js";
 import { relativeTime } from "./prDetailModel.js";
-
-const TICK_MS = 30000;
-const listeners = new Set<() => void>();
-let sharedNow = Date.now();
-let timer: number | undefined;
-
-function subscribeNow(listener: () => void): () => void {
-  listeners.add(listener);
-  if (timer === undefined) {
-    sharedNow = Date.now();
-    timer = window.setInterval(() => {
-      sharedNow = Date.now();
-      for (const notify of listeners) notify();
-    }, TICK_MS);
-  }
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0 && timer !== undefined) {
-      window.clearInterval(timer);
-      timer = undefined;
-    }
-  };
-}
+import { useNow } from "./usageFormat.js";
 
 function RelativeTime({ date }: { date: Date }) {
-  const now = useSyncExternalStore(subscribeNow, () => sharedNow);
+  const now = useNow();
   return (
     <time dateTime={date.toISOString()} title={date.toLocaleString()}>
-      {relativeTime(date.getTime(), Math.max(now, Date.now()))}
+      {relativeTime(date.getTime(), now)}
     </time>
   );
 }
