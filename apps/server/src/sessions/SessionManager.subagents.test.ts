@@ -603,6 +603,9 @@ function wireSubagentWaits(manager: SessionManager) {
 }
 
 describe("parents waiting on background subagents", () => {
+  // A wake turn starts through real git processes, which take about a second on the Windows runner.
+  const WAKE_TURN_WAIT = { timeout: 5000 };
+
   async function dispatched() {
     const sandbox = makeSandbox();
     const wired = wireSubagentWaits(sandbox.manager);
@@ -634,7 +637,7 @@ describe("parents waiting on background subagents", () => {
     await flush();
     expect(store.getSession(parent.id)?.status).toBe("working");
 
-    await waitFor(() => expect(fake.requests.filter((request) => request.sessionId === parent.id)).toHaveLength(2));
+    await waitFor(() => expect(fake.requests.filter((request) => request.sessionId === parent.id)).toHaveLength(2), WAKE_TURN_WAIT);
     const wakePrompt = fake.requests.filter((request) => request.sessionId === parent.id)[1]?.prompt ?? "";
     expect(parseWakePrompt(wakePrompt)?.map((entry) => entry.text)).toEqual(["first result"]);
     expect(manager.listSubagentWaits()).toEqual([]);
@@ -645,7 +648,7 @@ describe("parents waiting on background subagents", () => {
     expect(manager.listSubagentWaits()).toEqual([parent.id]);
 
     fake.complete(secondTurn, "second result");
-    await waitFor(() => expect(fake.requests.filter((request) => request.sessionId === parent.id)).toHaveLength(3));
+    await waitFor(() => expect(fake.requests.filter((request) => request.sessionId === parent.id)).toHaveLength(3), WAKE_TURN_WAIT);
     expect(statusesOf(parent.id).slice(before)).not.toContain("done");
     expect(store.getSession(parent.id)?.status).toBe("working");
   });
