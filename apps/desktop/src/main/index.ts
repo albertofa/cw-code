@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeImage, nativeTheme, powerMonitor, safeStorage, shell, type MessageBoxOptions, type WebContents } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, nativeTheme, powerMonitor, safeStorage, shell, type BrowserWindowConstructorOptions, type MessageBoxOptions, type WebContents } from "electron";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -51,6 +51,7 @@ import { claimParent } from "./serverAttach.js";
 import { ServerLink, type ServerLinkChange } from "./serverLink.js";
 import { ServerProcess, ServerStartDeclinedError } from "./serverProcess.js";
 import { ServerTray } from "./tray.js";
+import { LINUX_WINDOW_CLASS, withWindowClass } from "./windowClass.js";
 import { ElectronUpdaterAdapter } from "./updates/ElectronUpdaterAdapter.js";
 import { UpdateService } from "./updates/UpdateService.js";
 import { LocalUpdatePreferences, type StoredUpdatePreferences } from "./updates/localUpdatePreferences.js";
@@ -65,7 +66,7 @@ const INSTALL_EXIT_TIMEOUT_MS = 30_000;
 const UPDATES_PENDING_MESSAGE = "Updates are unavailable until the cw-code server is ready";
 
 if (process.platform === "linux") {
-  app.commandLine.appendSwitch("class", "cw-code");
+  app.commandLine.appendSwitch("class", LINUX_WINDOW_CLASS);
 }
 
 if (process.platform === "win32") {
@@ -414,7 +415,7 @@ function syncWindowBackground(): void {
 }
 
 function createBrowserWindow(): BrowserWindow {
-  return new BrowserWindow({
+  const options: BrowserWindowConstructorOptions = {
     width: 1440,
     height: 900,
     frame: false,
@@ -428,7 +429,8 @@ function createBrowserWindow(): BrowserWindow {
       sandbox: false,
       ...(process.env["ELECTRON_RENDERER_URL"] ? { partition: "dev" } : {})
     }
-  });
+  };
+  return withWindowClass(app, process.platform, () => new BrowserWindow(options));
 }
 
 function wireWindow(window: BrowserWindow): void {

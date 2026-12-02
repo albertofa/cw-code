@@ -157,11 +157,25 @@ cannot tell whether the flag was passed.
 
 ## Desktop identity
 
-The window class is `cw-code` (`app.commandLine.appendSwitch("class", "cw-code")`), the
-desktop name is `cw-code.desktop` (`app.setDesktopName`) and the desktop entry carries
-`StartupWMClass: cw-code`, so the shell groups the window with its launcher and shows the
-right icon. The icons are `apps/desktop/resources/icons/{16,32,48,64,128,256,512}` PNGs;
-the window itself loads `icon.png` on Linux.
+The window class is `cw-code`, the desktop name is `cw-code.desktop` (`desktopName` in
+`apps/desktop/package.json`) and the desktop entry carries `StartupWMClass: cw-code`, so the
+shell groups the window with its launcher and shows the right icon. The icons are
+`apps/desktop/resources/icons/{16,32,48,64,128,256,512}` PNGs; the window itself loads
+`icon.png` on Linux.
+
+Where the class comes from depends on the display backend:
+
+- **X11 and XWayland** (the default on Electron 36): Electron sets `WM_CLASS` from
+  `app.getName()` when a window is created and ignores the `--class` switch for it. The
+  packaged name is the workspace name, `@cw-code/desktop`, so `withWindowClass`
+  (`apps/desktop/src/main/windowClass.ts`) sets the name to `cw-code` only while the window is
+  created. The name is not changed for the whole process because it also names the user data
+  folder (`~/.config/@cw-code/desktop`) and the keyring entry `safeStorage` reads.
+- **Native Wayland** (`--ozone-platform=wayland`): the app id is the desktop name without
+  `.desktop`.
+
+To check a running window: `xprop WM_CLASS` on X11, or the compositor's client list on Wayland
+(`hyprctl clients`, for example). Both must report `cw-code`.
 
 ## Environment for child processes
 
