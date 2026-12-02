@@ -1,56 +1,20 @@
-import { ArrowDown, ArrowUp, Folder, GitFork, GitPullRequest, MessagesSquare } from "lucide-react";
-import type { HistoryRef, HistoryScope } from "@cw-code/contracts";
-import { COMMIT_PULLS_NO_GITHUB_REMOTE } from "@cw-code/shared/commitPulls";
-import { prKey } from "@cw-code/shared/prRef";
-import { CommitPrCard, Note, RetryError, useCommitPulls } from "./CommitPulls.js";
-import { branchPulls } from "./branchPulls.js";
+import { ArrowDown, ArrowUp, Folder, GitFork, MessagesSquare } from "lucide-react";
+import type { HistoryRef } from "@cw-code/contracts";
+import { Note } from "./CommitPulls.js";
 import type { SidebarWorktree } from "./sidebarModel.js";
 
-function BranchPulls({
-  scope,
-  head,
-  branch,
-  upstream,
-  linkedKeys
-}: {
-  scope: HistoryScope;
-  head: string;
-  branch: string;
-  upstream: string | null;
-  linkedKeys: ReadonlySet<string>;
-}) {
-  const { result, error, retry } = useCommitPulls(scope, head);
-  if (error) return <RetryError onRetry={retry}>Could not look up pull requests: {error}</RetryError>;
-  if (!result) return <Note>Looking up the pull request for {branch}…</Note>;
-  if (result.unavailable === COMMIT_PULLS_NO_GITHUB_REMOTE) return <Note>{result.unavailable}</Note>;
-  if (result.unavailable) return <RetryError onRetry={retry}>{result.unavailable}</RetryError>;
-  const pulls = branchPulls(result.pulls, branch, upstream);
-  if (pulls.length === 0) return <Note>No pull request for {branch}.</Note>;
-  return (
-    <>
-      {pulls.map((pull) => (
-        <CommitPrCard key={prKey(pull.ref)} pull={pull} linked={linkedKeys.has(prKey(pull.ref))} />
-      ))}
-    </>
-  );
-}
-
 export function WorktreeDetails({
-  scope,
   entry,
   sessionId,
   branchRef,
   viewing,
-  linkedKeys,
   onShowHistory,
   onOpenSession
 }: {
-  scope: HistoryScope;
   entry: SidebarWorktree | undefined;
   sessionId: string | null;
   branchRef: HistoryRef | undefined;
   viewing: boolean;
-  linkedKeys: ReadonlySet<string>;
   onShowHistory: (path: string) => void;
   onOpenSession: (sessionId: string) => void;
 }) {
@@ -117,19 +81,11 @@ export function WorktreeDetails({
           )}
         </div>
       </div>
-      <section className="gg-d-sec" aria-label="Pull request">
-        <h4 className="gg-d-h">
-          <GitPullRequest size={12} aria-hidden="true" />
-          Pull request
-        </h4>
-        {!worktree.branch ? (
-          <Note>This worktree has no branch checked out, so it has no pull request.</Note>
-        ) : !worktree.head ? (
-          <Note>{worktree.branch} has no commits yet.</Note>
-        ) : (
-          <BranchPulls scope={scope} head={worktree.head} branch={worktree.branch} upstream={branchRef?.upstream ?? null} linkedKeys={linkedKeys} />
-        )}
-      </section>
+      {!worktree.head && (
+        <div className="gg-source-commit">
+          <Note>{worktree.branch ? `${worktree.branch} has no commits yet.` : "This worktree has no commit checked out."}</Note>
+        </div>
+      )}
     </div>
   );
 }
