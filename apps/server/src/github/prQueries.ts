@@ -246,6 +246,8 @@ ${ROLLUP_COUNT_FIELDS}
           id
           path
           line
+          originalStartLine
+          startDiffSide
           isResolved
           comments(first: 50) {
             nodes {
