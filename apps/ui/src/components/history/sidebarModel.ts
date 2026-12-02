@@ -145,8 +145,34 @@ function sidebarPr(ref: PrRef, summary: PrSummary | undefined, owner: SessionRow
   };
 }
 
-export function sidebarPrOf(ref: PrRef): SidebarPr {
-  return sidebarPr(ref, undefined, null, null);
+export function sidebarPrOf(ref: PrRef, owner: SessionRow | null = null): SidebarPr {
+  return sidebarPr(ref, undefined, owner, owner?.session.id ?? null);
+}
+
+export interface SourceHead {
+  sha: string;
+  via: HistoryRef | null;
+}
+
+// The commit a pull request is at in this repository: its own head when the history has it, else the
+// branch it was opened from. `via` names that branch only when it is not at the PR's head, which is
+// the case until the next fetch; `inHistory` sees the loaded page only, so a head beyond it is found
+// through its branch too.
+export function prHead(
+  pr: Pick<SidebarPr, "ref" | "headRefOid" | "headRefName" | "baseRefName">,
+  log: Pick<HistoryLog, "refs" | "github">,
+  inHistory: (sha: string) => boolean
+): SourceHead | null {
+  if (pr.headRefOid !== null && inHistory(pr.headRefOid)) return { sha: pr.headRefOid, via: null };
+  const name = pr.headRefName;
+  // A branch name only identifies the PR's branch inside its own repository; see prForBranch for the fork case.
+  if (name === null || name === pr.baseRefName || log.github === null || !inRepo(pr.ref, log.github)) return null;
+  const remotes = log.refs.filter((ref) => ref.kind === "remote" && remoteBranchName(ref.name) === name);
+  const via =
+    remotes.find((ref) => ref.name.startsWith("origin/")) ??
+    remotes[0] ??
+    log.refs.find((ref) => ref.kind === "local" && (ref.name === name || (ref.upstream !== null && remoteBranchName(ref.upstream) === name)));
+  return via ? { sha: via.target, via: via.target === pr.headRefOid ? null : via } : null;
 }
 
 export type PrTone = "merged" | "closed" | "draft" | "bad" | "warn" | "ok" | "neutral";

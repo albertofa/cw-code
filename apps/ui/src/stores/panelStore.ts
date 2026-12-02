@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { DockableTabId, DockLocation, GitDiffMode, MainTabId, PanelId } from "@cw-code/contracts";
+import type { DockableTabId, DockLocation, GitDiffMode, HistoryScope, MainTabId, PanelId } from "@cw-code/contracts";
 import {
   PANEL_LAYOUT_KEY,
   PANEL_STATE_KEY,
@@ -19,6 +19,7 @@ const DEFAULT_SESSION_PANEL = defaultSessionPanel();
 let revealNonce = 0;
 let filesCommandNonce = 0;
 let diffModeNonce = 0;
+let glassCommitNonce = 0;
 
 function loadState(): LoadedPanelState {
   try {
@@ -82,6 +83,8 @@ export interface PanelActions {
   requestDiffMode(sessionId: string, mode: GitDiffMode): void;
   clearDiffModeRequest(nonce: number): void;
   clearStaleDiffModeRequest(sessionId: string | null | undefined): void;
+  requestGlassCommit(scope: HistoryScope, sha: string): void;
+  clearGlassCommitRequest(nonce: number): void;
   clearStaleRevealRequest(sessionId: string | null | undefined): void;
   setTurnDiffSummary(sessionId: string, summary: TurnDiffSummary | null | undefined): void;
   setAutoLocation(tab: DockableTabId, panel: PanelId): void;
@@ -113,6 +116,12 @@ export interface DiffModeRequest {
   nonce: number;
 }
 
+export interface GlassCommitRequest {
+  scope: HistoryScope;
+  sha: string;
+  nonce: number;
+}
+
 export interface TurnDiffSummary {
   files: number;
   added: number;
@@ -126,6 +135,7 @@ export type PanelStore = PersistedPanelState & PanelActions & {
   revealRequest: RevealRequest | null;
   filesCommand: FilesCommandRequest | null;
   diffModeRequest: DiffModeRequest | null;
+  glassCommitRequest: GlassCommitRequest | null;
   turnDiffSummaryBySession: Record<string, TurnDiffSummary | null>;
   pendingGlassOpen: boolean;
 };
@@ -137,6 +147,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
   revealRequest: null,
   filesCommand: null,
   diffModeRequest: null,
+  glassCommitRequest: null,
   turnDiffSummaryBySession: {},
   pendingGlassOpen: false,
 
@@ -239,6 +250,22 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
   clearStaleDiffModeRequest: (sessionId) => {
     const request = get().diffModeRequest;
     if (request && request.sessionId !== sessionId) set({ diffModeRequest: null });
+  },
+
+  requestGlassCommit: (scope, sha) => {
+    glassCommitNonce += 1;
+    set({ glassCommitRequest: { scope, sha, nonce: glassCommitNonce } });
+    if (!("sessionId" in scope)) {
+      set({ pendingGlassOpen: true });
+      return;
+    }
+    const store = get();
+    if (panelFor(store, scope.sessionId).dockByTab.gitglass === "closed") store.moveTab(scope.sessionId, "gitglass", "right");
+    get().revealTab(scope.sessionId, "gitglass");
+  },
+
+  clearGlassCommitRequest: (nonce) => {
+    if (get().glassCommitRequest?.nonce === nonce) set({ glassCommitRequest: null });
   },
 
   clearStaleRevealRequest: (sessionId) => {

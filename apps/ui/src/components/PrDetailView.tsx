@@ -33,11 +33,18 @@ import { useAppSettings, useAppSettingsError } from "./useAppSettings.js";
 import { suggestedWorkflow } from "@cw-code/shared/workflowSuggestions";
 import { groupCommitsByDay, linkedBarState, mergeBoxState, relativeTime, threadQuoteText, threadSendTarget, type LinkedBarState } from "./prDetailModel.js";
 import { linkFor } from "./sessionPrLinks.js";
-import { acquirePrDetailWatch, requestPrDetail, usePrDetail, usePrRelations, usePrsTopicError } from "./usePrs.js";
+import { acquirePrDetailWatch, requestPrDetail, usePrContext, usePrDetail, usePrRelations, usePrsTopicError } from "./usePrs.js";
+import { glassCommitTarget } from "./glassCommitTarget.js";
+import { openGlassCommit } from "./openGlassCommit.js";
 import { useConnectionEpoch } from "../server/topics.js";
 import { labelChipStyle } from "./labelColor.js";
 
 const MAX_LOG_LINES = 2000;
+
+interface CommitOpener {
+  hint: string;
+  open: (oid: string) => void;
+}
 
 interface FixCiAction {
   label: string;
@@ -168,6 +175,9 @@ export function PrDetailView({ prRef }: { prRef: PrRef }) {
   const openSessionView = usePrStore((s) => s.openSessionView);
   const sessionsByProject = useAppStore((s) => s.sessionsByProject);
   const selectSession = useAppStore((s) => s.selectSession);
+  const activeSessionId = useAppStore((s) => s.activeSessionId);
+  const activeProjectId = useAppStore((s) => s.activeProjectId);
+  const projectRepos = usePrContext()?.projectRepos;
   const settings = useAppSettings();
   const settingsError = useAppSettingsError();
   const workflows = useMemo<PrWorkflow[]>(() => (settings?.prWorkflows ?? []).filter((workflow) => workflow.target === "pr"), [settings]);
@@ -184,6 +194,26 @@ export function PrDetailView({ prRef }: { prRef: PrRef }) {
     () => (relations?.linkedSessionIds ?? []).flatMap((id) => sessionById.get(id) ?? []),
     [relations, sessionById]
   );
+
+  const glassScope = useMemo(
+    () =>
+      glassCommitTarget({
+        repo: prRef,
+        projectRepos: projectRepos ?? [],
+        sessions: [...sessionById.values()],
+        activeSessionId,
+        activeProjectId,
+        linkedSessionIds: [...(relations?.mainSessionId ? [relations.mainSessionId] : []), ...(relations?.linkedSessionIds ?? [])]
+      }),
+    [key, projectRepos, sessionById, activeSessionId, activeProjectId, relations]
+  );
+  const commitOpener: CommitOpener = {
+    hint: glassScope ? "open in Git glass" : `open on GitHub (no project here is a checkout of ${prRef.owner}/${prRef.repo})`,
+    open: (oid) => {
+      if (glassScope) openGlassCommit(glassScope, oid);
+      else if (detail) openExternalLink(commitUrl(detail, oid));
+    }
+  };
 
   const barState: LinkedBarState = detail ? linkedBarState(detail, relations, sessionOf, workflows) : { kind: "none" };
   const mainSession = (relations?.mainSessionId ? sessionById.get(relations.mainSessionId) : undefined) ?? null;
@@ -382,9 +412,10 @@ export function PrDetailView({ prRef }: { prRef: PrRef }) {
                     sessionTitle={mainSession?.title ?? null}
                     onSendThread={sendThreadToSession}
                     onGoToChecks={() => setPrTab("checks")}
+                    commitOpener={commitOpener}
                   />
                 )}
-                {activeTab === "commits" && <CommitsTab detail={detail} />}
+                {activeTab === "commits" && <CommitsTab detail={detail} commitOpener={commitOpener} />}
                 {activeTab === "checks" && (
                   <ChecksTab
                     checkGroups={checkGroups}
@@ -505,13 +536,15 @@ function ConversationTab({
   newSinceIndex,
   sessionTitle,
   onSendThread,
-  onGoToChecks
+  onGoToChecks,
+  commitOpener
 }: {
   detail: PrDetail;
   newSinceIndex: number;
   sessionTitle: string | null;
   onSendThread: (thread: PrReviewThread) => void;
   onGoToChecks: () => void;
+  commitOpener: CommitOpener;
 }) {
   const box = mergeBoxState(detail);
   const lastCommitsIndex = detail.timeline.reduce((acc, item, i) => (item.kind === "commits" ? i : acc), -1);
@@ -538,6 +571,7 @@ function ConversationTab({
               isLastCommitsEvent={item.kind === "commits" && index === lastCommitsIndex}
               onSendThread={onSendThread}
               onGoToChecks={onGoToChecks}
+              commitOpener={commitOpener}
             />
           </div>
         ))}
@@ -598,13 +632,15 @@ function TimelineEvent({
   detail,
   isLastCommitsEvent,
   onSendThread,
-  onGoToChecks
+  onGoToChecks,
+  commitOpener
 }: {
   item: PrTimelineItem;
   detail: PrDetail;
   isLastCommitsEvent: boolean;
   onSendThread: (thread: PrReviewThread) => void;
   onGoToChecks: () => void;
+  commitOpener: CommitOpener;
 }) {
   const failedSinceThis = isLastCommitsEvent && detail.ci === "failing" ? detail.checkRuns.filter((c) => c.status === "failure") : [];
   if (item.kind === "commits") {
@@ -620,8 +656,8 @@ function TimelineEvent({
               type="button"
               className="pr-detail-commit-row"
               key={commit.oid}
-              title={commit.headline}
-              onClick={() => openExternalLink(commitUrl(detail, commit.oid))}
+              title={`${commit.headline} — ${commitOpener.hint}`}
+              onClick={() => commitOpener.open(commit.oid)}
             >
               <span className="pr-detail-commit-node" aria-hidden="true" />
               <PrAvatar login={commit.author} avatarUrl={commit.authorAvatarUrl} size={18} />
@@ -706,7 +742,7 @@ function commitDay(ts: number): string {
   return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-function CommitsTab({ detail }: { detail: PrDetail }) {
+function CommitsTab({ detail, commitOpener }: { detail: PrDetail; commitOpener: CommitOpener }) {
   const groups = useMemo(() => groupCommitsByDay(detail.commits, commitDay), [detail.commits]);
   if (detail.commits.length === 0) return <div className="pr-view-empty">No commits.</div>;
   return (
@@ -723,8 +759,8 @@ function CommitsTab({ detail }: { detail: PrDetail }) {
                 type="button"
                 className="pr-detail-commit-list-row"
                 key={commit.oid}
-                title={commit.headline}
-                onClick={() => openExternalLink(commitUrl(detail, commit.oid))}
+                title={`${commit.headline} — ${commitOpener.hint}`}
+                onClick={() => commitOpener.open(commit.oid)}
               >
                 <div className="pr-detail-commit-list-copy">
                   <div className="pr-detail-commit-headline">{commit.headline}</div>

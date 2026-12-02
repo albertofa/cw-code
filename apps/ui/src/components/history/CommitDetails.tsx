@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Folder, GitBranch } from "lucide-react";
+import { Check, CloudDownload, Copy, ExternalLink, Folder, GitBranch } from "lucide-react";
 import type { HistoryCommit, HistoryLog, HistoryScope, HistoryWorktree } from "@cw-code/contracts";
 import { prKey } from "@cw-code/shared/prRef";
 import { MenuSelect, type MenuOption } from "../MenuSelect.js";
 import { FileIcon } from "../fileIcons.js";
+import { openExternalLink } from "../externalLink.js";
 import { splitRepoPath } from "../turnChanges.js";
 import { relativeTime } from "../prDetailModel.js";
 import { useSessionLinkedPrs } from "../PrSessionPanel.js";
@@ -173,6 +174,7 @@ export function CommitDetails({
   onOpenFile,
   onSelectCommit,
   onCheckout,
+  onFetch,
   busy,
   worktreeBranches
 }: {
@@ -187,6 +189,7 @@ export function CommitDetails({
   onOpenFile: (path: string) => void;
   onSelectCommit: (sha: string) => void;
   onCheckout: (branch: string) => void;
+  onFetch: () => void;
   busy: boolean;
   worktreeBranches: ReadonlyMap<string, HistoryWorktree>;
 }) {
@@ -227,7 +230,13 @@ export function CommitDetails({
 
   return (
     <div className="gg-commit">
-      {base ? <h2 className="gg-d-title">{base.subject}</h2> : <div className="gg-note">Loading commit…</div>}
+      {base ? (
+        <h2 className="gg-d-title">{base.subject}</h2>
+      ) : commit.error ? (
+        <h2 className="gg-d-title">Commit {sha.slice(0, 7)}</h2>
+      ) : (
+        <div className="gg-note">Loading commit…</div>
+      )}
       {detail?.body && <pre className="gg-d-text">{detail.body}</pre>}
       {label && (
         <div className="gg-ref-chips">
@@ -325,7 +334,41 @@ export function CommitDetails({
       </section>
 
       {commit.error ? (
-        <div className="inspect-error">Commit unavailable: {commit.error}</div>
+        <section className="gg-d-sec" aria-label="Commit unavailable">
+          <div className="inspect-error" role="alert">
+            Commit unavailable: {commit.error}
+          </div>
+          {!listed && (
+            <>
+              <div className="gg-note gg-unavailable-note">It is not in this repository's local history. Fetching loads it when it is on a branch of the remote.</div>
+              <div className="gg-actions">
+                <button
+                  type="button"
+                  className="gg-action primary"
+                  aria-disabled={busy ? "true" : undefined}
+                  title={busy ? "Wait for the running action to finish" : "Fetch from the remote and try again"}
+                  onClick={() => {
+                    if (!busy) onFetch();
+                  }}
+                >
+                  <CloudDownload size={12} aria-hidden="true" />
+                  Fetch
+                </button>
+                {log.github && (
+                  <button
+                    type="button"
+                    className="gg-action"
+                    onClick={() => openExternalLink(`https://github.com/${log.github?.owner}/${log.github?.repo}/commit/${sha}`)}
+                    title="Open this commit on GitHub"
+                  >
+                    <ExternalLink size={12} aria-hidden="true" />
+                    GitHub
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </section>
       ) : detail ? (
         <ChangedFiles files={commit.files} isMerge={detail.parents.length > 1} truncated={detail.patchTruncated} openPath={openPath} onOpenFile={onOpenFile} />
       ) : (

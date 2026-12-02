@@ -222,6 +222,9 @@ export class CodexAppServer implements CodexAppServerLike {
         )
       );
     });
+    // A write to a child that is already gone fails later, as an error event on the stream. Its exit
+    // is what rejects the pending requests; without a listener the event would be thrown instead.
+    proc.stdin?.on("error", () => undefined);
     proc.stderr?.on("data", (chunk: Buffer) => {
       if (this.latest !== proc) return;
       for (const line of chunk.toString().split(/\r?\n/)) {

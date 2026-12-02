@@ -128,6 +128,10 @@ export function usePrRelations(key: string | null): SubjectRelations | undefined
   return useTopicEntry<SubjectRelations>(key ? PRS_TOPIC : null, `${RELATIONS_PREFIX}${key ?? ""}`);
 }
 
+export function usePrContext(): GitHubContext | undefined {
+  return useTopicEntry<GitHubContext>(PRS_TOPIC, "context");
+}
+
 export function usePrInbox(): PrInboxState | undefined {
   return useTopicEntry<PrInboxState>(PRS_TOPIC, "inbox");
 }

@@ -16163,6 +16163,22 @@ button.gitbar-checkout:hover {
   color: var(--text);
 }
 
+.gg-source-commit {
+  margin-top: 18px;
+}
+
+.gg-source-commit:first-child {
+  margin-top: 0;
+}
+
+.gg-source-note {
+  margin-bottom: 10px;
+}
+
+.gg-unavailable-note {
+  margin: 8px 0 10px;
+}
+
 .gg-d-title-num {
   color: var(--faint);
   font-weight: 400;

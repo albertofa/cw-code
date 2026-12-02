@@ -402,9 +402,10 @@ export function HistoryGraph({
     if (slot !== undefined) scrollToSlot(slot);
   };
 
+  const selectedListed = selected !== null && indexBySha.has(selected);
   useEffect(() => {
     if (selected) reveal.current(selected);
-  }, [selected]);
+  }, [selected, selectedListed]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.key === "Escape" && selected) {

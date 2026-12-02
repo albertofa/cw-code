@@ -8,11 +8,13 @@ import {
   groupBranches,
   hiddenOpenPrs,
   prForBranch,
+  prHead,
   projectSessions,
   remoteGroups,
   sectionCounts,
   sessionCheckout,
   sessionRunningIn,
+  sidebarPrOf,
   stashBranch,
   unionPrs
 } from "./sidebarModel.js";
@@ -252,6 +254,54 @@ describe("prForBranch", () => {
     expect(prForBranch(prs, ref("local", "local", { upstream: "origin/remote-name" }))?.ref.number).toBe(3);
     expect(prForBranch(prs, ref("remote", "origin/feature"))?.ref.number).toBe(2);
     expect(prForBranch(prs, ref("local", "main"))).toBeNull();
+  });
+});
+
+describe("prHead", () => {
+  const github = { owner: "nuria", repo: "infra" };
+  const pr = (extra: Partial<PrSummary> = {}) => unionPrs([], null, [summary(5, { headRefName: "feature", ...extra })], new Map())[0]!;
+  const none = (): boolean => false;
+
+  test("uses the PR's own head commit when the history has it", () => {
+    const refs = [ref("remote", "origin/feature")];
+    expect(prHead(pr(), { refs, github }, (sha) => sha === "oid-5")).toEqual({ sha: "oid-5", via: null });
+  });
+
+  test("falls back to the branch it was opened from, the remote one first and origin before other remotes", () => {
+    const local = ref("local", "feature");
+    const fork = ref("remote", "fork/feature");
+    const origin = ref("remote", "origin/feature");
+    expect(prHead(pr(), { refs: [local, fork, origin], github }, none)).toEqual({ sha: "sha-origin/feature", via: origin });
+    expect(prHead(pr(), { refs: [local, fork], github }, none)?.via).toBe(fork);
+    expect(prHead(pr(), { refs: [local], github }, none)?.via).toBe(local);
+    const tracking = ref("local", "mine", { upstream: "origin/feature" });
+    expect(prHead(pr(), { refs: [tracking], github }, none)?.via).toBe(tracking);
+  });
+
+  test("reports no stale branch when the branch is at the PR's head, which the loaded history may not reach", () => {
+    const origin = ref("remote", "origin/feature", { target: "oid-5" });
+    expect(prHead(pr(), { refs: [origin], github }, none)).toEqual({ sha: "oid-5", via: null });
+  });
+
+  test("never matches a branch by name for another repository, a fork's same-named head or an unknown repository", () => {
+    const refs = [ref("remote", "origin/feature"), ref("remote", "origin/main")];
+    const foreign = { ...pr(), ref: { host: "github.com", owner: "nuria", repo: "utils", number: 5 } };
+    expect(prHead(foreign, { refs, github }, none)).toBeNull();
+    expect(prHead(pr({ headRefName: "main" }), { refs, github }, none)).toBeNull();
+    expect(prHead(pr(), { refs, github: null }, none)).toBeNull();
+  });
+
+  test("finds nothing for a PR with no summary or no branch here", () => {
+    expect(prHead(sidebarPrOf(prRef(5)), { refs: [ref("remote", "origin/feature")], github }, none)).toBeNull();
+    expect(prHead(pr(), { refs: [ref("remote", "origin/other")], github }, none)).toBeNull();
+  });
+});
+
+describe("sidebarPrOf", () => {
+  test("marks a PR outside the model as linked to the session that owns it", () => {
+    expect(sidebarPrOf(prRef(9)).linkedHere).toBe(false);
+    const owned = sidebarPrOf(prRef(9), row("me"));
+    expect([owned.linkedHere, owned.sessionId]).toEqual([true, "me"]);
   });
 });
 
