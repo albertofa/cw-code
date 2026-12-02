@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "bun:test";
+import type { ChildProcess } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -320,6 +321,19 @@ process.stdin.on("data", (chunk) => {
       expect(restarting.ownedProcessCount()).toBe(1);
     } finally {
       restarting.dispose();
+    }
+  });
+
+  it("survives a write that fails because the child already exited", async () => {
+    const server = new CodexAppServer({ binary: process.execPath, args: [scriptPath] });
+    try {
+      await server.request("first");
+      const child = (server as unknown as { child: ChildProcess }).child;
+      const brokenPipe = Object.assign(new Error("EPIPE: broken pipe, write"), { code: "EPIPE" });
+      expect(() => child.stdin?.emit("error", brokenPipe)).not.toThrow();
+      await expect(server.request<{ echo: string }>("second")).resolves.toMatchObject({ echo: "second" });
+    } finally {
+      server.dispose();
     }
   });
 
