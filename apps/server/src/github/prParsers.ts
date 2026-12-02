@@ -365,6 +365,39 @@ function parseThreadComments(value: unknown): PrThreadComment[] {
   }));
 }
 
+const HUNK_EXCERPT_MIN_LINES = 4;
+
+/**
+ * GitHub's `diffHunk` runs from the start of the diff hunk to the commented line, which is the
+ * whole file up to that point for a new file. Keeps only the lines the comment refers to: the
+ * commented range for a multi-line comment, and at least the last four lines, without the `@@`
+ * header (its counts describe the full hunk).
+ */
+export function hunkExcerpt(diffHunk: string, startLine: number | null, startSide: string): string {
+  const lines = diffHunk.split("\n");
+  const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(lines[0] ?? "");
+  const body = header ? lines.slice(1) : lines;
+  let from = Math.max(0, body.length - HUNK_EXCERPT_MIN_LINES);
+  if (header && startLine !== null) {
+    const left = startSide === "LEFT";
+    let oldLine = Number(header[1]);
+    let newLine = Number(header[2]);
+    for (let index = 0; index < body.length; index += 1) {
+      const marker = body[index]?.[0];
+      if (marker === "\\") continue;
+      const onOld = marker !== "+";
+      const onNew = marker !== "-";
+      if (left ? onOld && oldLine === startLine : onNew && newLine === startLine) {
+        from = Math.min(from, index);
+        break;
+      }
+      if (onOld) oldLine += 1;
+      if (onNew) newLine += 1;
+    }
+  }
+  return body.slice(from).join("\n");
+}
+
 function parseThreads(value: unknown): PrReviewThread[] {
   return asNodes(value)
     .filter((thread) => asString(thread.id))
@@ -375,7 +408,11 @@ function parseThreads(value: unknown): PrReviewThread[] {
         path: asString(thread.path),
         line: typeof thread.line === "number" ? thread.line : null,
         isResolved: asBool(thread.isResolved),
-        diffHunk: asString(comments[0]?.diffHunk),
+        diffHunk: hunkExcerpt(
+          asString(comments[0]?.diffHunk),
+          typeof thread.originalStartLine === "number" ? thread.originalStartLine : null,
+          asString(thread.startDiffSide)
+        ),
         comments: parseThreadComments(thread.comments)
       };
     });

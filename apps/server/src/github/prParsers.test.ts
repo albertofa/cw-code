@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { PrSummary } from "@cw-code/contracts";
-import { actorLoginOf, bucketFor, ciFromRollup, graphqlOutcome, graphqlPartialFailure, parseDetail, parseHead, parseInbox, parsePrSearch, parseTrackedPrs, prKey, prRefFromUrl, withBotSuffix } from "./prParsers.js";
+import { actorLoginOf, bucketFor, ciFromRollup, graphqlOutcome, graphqlPartialFailure, hunkExcerpt, parseDetail, parseHead, parseInbox, parsePrSearch, parseTrackedPrs, prKey, prRefFromUrl, withBotSuffix } from "./prParsers.js";
 
 function rollup(checkRuns: Record<string, number>, statusContexts: Record<string, number> = {}) {
   const entries = (counts: Record<string, number>) => Object.entries(counts).map(([state, count]) => ({ state, count }));
@@ -537,7 +537,7 @@ describe("parseDetail", () => {
         path: "src/app.ts",
         line: 10,
         isResolved: false,
-        comments: { nodes: [{ author: { login: "bob" }, body: "fix this", createdAt: "2024-01-03T00:05:00Z", diffHunk: "@@ -1,1 +1,1 @@", pullRequestReview: { id: "review-1" } }] }
+        comments: { nodes: [{ author: { login: "bob" }, body: "fix this", createdAt: "2024-01-03T00:05:00Z", diffHunk: "@@ -1,1 +1,1 @@\n-old\n+new", pullRequestReview: { id: "review-1" } }] }
       }
     ]), "octocat")!;
 
@@ -561,7 +561,7 @@ describe("parseDetail", () => {
       path: "src/app.ts",
       line: 10,
       isResolved: false,
-      diffHunk: "@@ -1,1 +1,1 @@",
+      diffHunk: "-old\n+new",
       comments: [{ author: "bob", body: "fix this", createdAt: Date.parse("2024-01-03T00:05:00Z") }]
     }]);
     expect(detail.unresolvedThreads).toBe(1);
@@ -675,5 +675,33 @@ describe("parseTrackedPrs", () => {
   it("returns an empty map for malformed or data-less responses", () => {
     expect(parseTrackedPrs("not json", refs, "octocat").size).toBe(0);
     expect(parseTrackedPrs(JSON.stringify({ errors: [{ message: "boom" }] }), refs, "octocat").size).toBe(0);
+  });
+});
+
+describe("hunkExcerpt", () => {
+  const added = (count: number) => Array.from({ length: count }, (_, index) => `+line ${index + 1}`);
+  const newFile = ["@@ -0,0 +1,251 @@", ...added(130)].join("\n");
+
+  it("keeps the last four lines of a single-line comment", () => {
+    expect(hunkExcerpt(newFile, null, "")).toBe(added(130).slice(-4).join("\n"));
+  });
+
+  it("keeps the whole range of a multi-line comment", () => {
+    expect(hunkExcerpt(newFile, 121, "RIGHT")).toBe(added(130).slice(120).join("\n"));
+  });
+
+  it("pads a short range to four lines", () => {
+    expect(hunkExcerpt(newFile, 129, "RIGHT")).toBe(added(130).slice(-4).join("\n"));
+  });
+
+  it("finds a range start on the left side", () => {
+    const hunk = ["@@ -10,7 +10,6 @@", " a", " b", "-c", "-d", "-e", "+f", " g", " h"].join("\n");
+    expect(hunkExcerpt(hunk, 12, "LEFT")).toBe(["-c", "-d", "-e", "+f", " g", " h"].join("\n"));
+    expect(hunkExcerpt(hunk, 12, "RIGHT")).toBe(["+f", " g", " h"].join("\n").replace(/^/, "-e\n"));
+  });
+
+  it("returns short and empty hunks without the header", () => {
+    expect(hunkExcerpt("@@ -1,1 +1,1 @@\n-old\n+new", null, "")).toBe("-old\n+new");
+    expect(hunkExcerpt("", null, "")).toBe("");
   });
 });
