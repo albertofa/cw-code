@@ -134,6 +134,13 @@ describe("appendAssistantText", () => {
     expect(second.build()).toMatchObject({ upserted: [], appended: [{ id: "t1-a", text: "world" }] });
   });
 
+  it("stamps a new message with the time of its first delta and keeps it on later deltas", () => {
+    const state = createThreadState();
+    appendAssistantText(state, "t1", "Hello ", new ChangeSet(), 1000);
+    appendAssistantText(state, "t1", "world", new ChangeSet(), 2000);
+    expect(orderedItems(state).map((m) => m.timestamp)).toEqual([1000]);
+  });
+
   it("appends a distinct id when a tool message splits the text", () => {
     const state = createThreadState();
     appendAssistantText(state, "t1", "before", new ChangeSet());

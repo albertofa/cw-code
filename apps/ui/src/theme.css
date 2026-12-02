@@ -1796,16 +1796,11 @@ body.session-dragging * {
   word-break: break-word;
 }
 
-.msg-user-meta {
-  position: absolute;
-  top: 100%;
-  right: 0;
+.msg-meta {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 7px;
   min-height: 22px;
-  padding-top: 5px;
   box-sizing: border-box;
   color: var(--faint);
   font-size: var(--t-xs);
@@ -1813,12 +1808,33 @@ body.session-dragging * {
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 
-.msg-user-wrap:hover .msg-user-meta,
-.msg-user-wrap:focus-within .msg-user-meta {
+.msg-user-meta {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  justify-content: flex-end;
+  padding-top: 5px;
+}
+
+.msg-assistant-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.msg-assistant-meta {
+  justify-content: flex-start;
+}
+
+.msg-user-wrap:hover .msg-meta,
+.msg-user-wrap:focus-within .msg-meta,
+.msg-assistant-wrap:hover .msg-meta,
+.msg-assistant-wrap:focus-within .msg-meta {
   opacity: 1;
 }
 
-.msg-user-copy {
+.msg-meta-copy {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1832,13 +1848,13 @@ body.session-dragging * {
   cursor: pointer;
 }
 
-.msg-user-copy:hover,
-.msg-user-copy:focus-visible {
+.msg-meta-copy:hover,
+.msg-meta-copy:focus-visible {
   background: var(--raised);
   color: var(--text);
 }
 
-.msg-user-copy-status {
+.msg-meta-copy-status {
   position: absolute;
   width: 1px;
   height: 1px;
