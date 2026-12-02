@@ -108,6 +108,8 @@ export function GitGlassPanel({ scope: scopeProp }: { scope: HistoryScope }) {
   const diff = useGitDiff(changesMode ? sessionId : null, changesMode ?? "working");
   const diffModeRequest = usePanelStore((s) => s.diffModeRequest);
   const handledRequest = useRef(0);
+  const commitRequest = usePanelStore((s) => s.glassCommitRequest);
+  const handledCommitRequest = useRef(0);
   const { confirm, dialog } = useConfirm();
   const panelRef = useRef<HTMLDivElement>(null);
   const narrow = useNarrow(panelRef);
@@ -157,7 +159,7 @@ export function GitGlassPanel({ scope: scopeProp }: { scope: HistoryScope }) {
   }, [selection, log, logIndex, sidebarData.rows, sidebarData.model.prs]);
   const sourceSha = sourceHead?.sha ?? null;
   const selectedSha = selection?.kind === "commit" ? selection.sha : sourceSha;
-  const commit = useHistoryCommit(scope, selectedSha);
+  const commit = useHistoryCommit(scope, selectedSha, rev);
   const topicError = topic?.status === "error" ? (topic.error ?? "History unavailable") : (topic?.data.error ?? null);
 
   useEffect(() => {
@@ -257,6 +259,14 @@ export function GitGlassPanel({ scope: scopeProp }: { scope: HistoryScope }) {
     selectChanges(diffModeRequest.mode);
     clearDiffModeRequest(diffModeRequest.nonce);
   }, [diffModeRequest, sessionId, openWorktree, selectChanges]);
+
+  useEffect(() => {
+    if (!commitRequest || historyTopic(commitRequest.scope) !== scopeKey) return;
+    if (commitRequest.nonce === handledCommitRequest.current) return;
+    handledCommitRequest.current = commitRequest.nonce;
+    selectCommit(commitRequest.sha);
+    usePanelStore.getState().clearGlassCommitRequest(commitRequest.nonce);
+  }, [commitRequest, scopeKey, selectCommit]);
 
   const highlight = useCallback(
     (sha: string): void => {
@@ -611,6 +621,7 @@ export function GitGlassPanel({ scope: scopeProp }: { scope: HistoryScope }) {
         onOpenFile={setOpenPath}
         onSelectCommit={selectCommit}
         onCheckout={checkout}
+        onFetch={fetchRemote}
         busy={action !== null}
         worktreeBranches={worktreeBranches}
       />

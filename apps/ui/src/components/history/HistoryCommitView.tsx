@@ -20,7 +20,8 @@ export interface HistoryCommitState {
   error: string;
 }
 
-export function useHistoryCommit(scope: HistoryScope, sha: string | null): HistoryCommitState {
+// `refreshKey` retries a failed load when it changes: a fetch can bring in a commit that was missing.
+export function useHistoryCommit(scope: HistoryScope, sha: string | null, refreshKey = 0): HistoryCommitState {
   const [detail, setDetail] = useState<HistoryCommitDetail | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -29,7 +30,7 @@ export function useHistoryCommit(scope: HistoryScope, sha: string | null): Histo
 
   useEffect(() => {
     if (failed.current) setRetry((value) => value + 1);
-  }, [epoch]);
+  }, [epoch, refreshKey]);
 
   useEffect(() => {
     setDetail(null);

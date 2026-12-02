@@ -552,6 +552,24 @@ describe("usePanelStore right tools", () => {
     expect(panel.activeMain).toBe("gitglass");
   });
 
+  it("opens a session's Git glass at a commit, and the project's when the request names a project", () => {
+    usePanelStore.getState().requestGlassCommit({ sessionId: "sess_a" }, "abc123");
+    const panel = selectSessionPanel(usePanelStore.getState(), "sess_a");
+    expect(panel.dockByTab.gitglass).toBe("right");
+    expect(panel.activeRight).toBe("gitglass");
+    expect(panel.rightVisible).toBe(true);
+    expect(usePanelStore.getState().glassCommitRequest).toMatchObject({ scope: { sessionId: "sess_a" }, sha: "abc123" });
+    expect(usePanelStore.getState().pendingGlassOpen).toBe(false);
+
+    usePanelStore.getState().requestGlassCommit({ projectId: "proj_a" }, "def456");
+    const request = usePanelStore.getState().glassCommitRequest;
+    expect(request).toMatchObject({ scope: { projectId: "proj_a" }, sha: "def456" });
+    expect(usePanelStore.getState().pendingGlassOpen).toBe(true);
+    usePanelStore.getState().clearGlassCommitRequest(request!.nonce);
+    expect(usePanelStore.getState().glassCommitRequest).toBeNull();
+    usePanelStore.getState().setPendingGlassOpen(false);
+  });
+
   it("promotes the first remaining right tool when the active right tool is closed", () => {
     const store = usePanelStore.getState();
     store.moveTab("sess_a", "files", "right");

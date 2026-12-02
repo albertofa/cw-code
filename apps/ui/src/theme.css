@@ -16175,6 +16175,10 @@ button.gitbar-checkout:hover {
   margin-bottom: 10px;
 }
 
+.gg-unavailable-note {
+  margin: 8px 0 10px;
+}
+
 .gg-d-title-num {
   color: var(--faint);
   font-weight: 400;
