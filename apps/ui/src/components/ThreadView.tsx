@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Copy, Reply, Sparkles, TriangleAlert } from "lucide-react";
+import { ChevronDown, Reply, Sparkles, TriangleAlert } from "lucide-react";
 import type { DockableTabId } from "@cw-code/contracts";
 import { useAppStore, type ChatMessage } from "../stores/appStore.js";
 import { useNotifs } from "./Notifications.js";
@@ -15,6 +15,7 @@ import { SelectionReply } from "./SelectionReply.js";
 import { isContentDrift } from "./threadFollow.js";
 import { splitQuotedReply } from "./replyQuotes.js";
 import { QuoteDialog } from "./QuoteDialog.js";
+import { MessageMeta } from "./MessageMeta.js";
 import { isBottomOpen, resolveMainTab } from "../stores/panelLayout.js";
 import { ToolCard } from "./ToolCard.js";
 import { ToolGroupCard } from "./ToolGroupCard.js";
@@ -96,29 +97,8 @@ const UserMessage = memo(function UserMessage({
   projectId: string | undefined;
   skills: ReadonlySet<string>;
 }) {
-  const [copied, setCopied] = useState(false);
-
-  const copy = () => {
-    if (!navigator.clipboard) return;
-    void navigator.clipboard
-      .writeText(message.text)
-      .then(() => {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1500);
-      })
-      .catch(() => {
-        useNotifs.getState().push({
-          kind: "error",
-          title: "Could not copy message",
-          message: "Clipboard access failed."
-        });
-      });
-  };
-
   const quoted = useMemo(() => splitQuotedReply(message.text), [message.text]);
   const [openQuote, setOpenQuote] = useState<string | null>(null);
-  const date = message.timestamp === undefined ? undefined : new Date(message.timestamp);
-  const validDate = date && Number.isFinite(date.getTime()) ? date : undefined;
 
   return (
     <div className="msg-user-wrap" data-prompt-id={message.id}>
@@ -147,30 +127,7 @@ const UserMessage = memo(function UserMessage({
           )
         )}
       </div>
-      <div className="msg-user-meta">
-        {validDate && (
-          <time dateTime={validDate.toISOString()} title={validDate.toLocaleString()}>
-            {validDate.toLocaleString(undefined, {
-              month: "numeric",
-              day: "numeric",
-              hour: "numeric",
-              minute: "2-digit"
-            })}
-          </time>
-        )}
-        <button
-          type="button"
-          className="msg-user-copy"
-          onClick={copy}
-          title={copied ? "Copied" : "Copy message"}
-          aria-label="Copy message"
-        >
-          <span className="msg-user-copy-status" aria-live="polite">
-            {copied ? "Copied" : ""}
-          </span>
-          {copied ? <Check aria-hidden="true" size={14} /> : <Copy aria-hidden="true" size={14} />}
-        </button>
-      </div>
+      <MessageMeta text={message.text} timestamp={message.timestamp} className="msg-user-meta" />
     </div>
   );
 });
@@ -624,12 +581,13 @@ export function ThreadView({ hidden = false }: { hidden?: boolean }) {
     );
   };
 
-  const renderPinnedAnswer = (pinned: ChatMessage[]): ReactNode[] => {
+  const renderPinnedAnswer = (pinned: ChatMessage[]): ReactNode => {
+    if (pinned.length === 0) return null;
     let primary = 0;
     for (let i = 1; i < pinned.length; i++) {
       if (pinned[i].text.length > pinned[primary].text.length) primary = i;
     }
-    return pinned.map((m, i) =>
+    const parts = pinned.map((m, i) =>
       i === primary ? (
         renderNode({ kind: "msg", msg: m })
       ) : (
@@ -637,6 +595,18 @@ export function ThreadView({ hidden = false }: { hidden?: boolean }) {
           {renderNode({ kind: "msg", msg: m })}
         </div>
       )
+    );
+    const last = pinned[pinned.length - 1];
+    if (pinned.some((m) => m.id === streamingId)) return parts;
+    return (
+      <div className="msg-assistant-wrap">
+        {parts}
+        <MessageMeta
+          text={pinned.map((m) => m.text).join("\n\n")}
+          timestamp={last.timestamp}
+          className="msg-assistant-meta"
+        />
+      </div>
     );
   };
 

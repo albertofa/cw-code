@@ -34,7 +34,7 @@ export function TurnBlock({
   activity: ReactNode[];
   kept: ReactNode[];
   system: ReactNode[];
-  pinned: ReactNode[];
+  pinned: ReactNode;
   footer?: ReactNode;
 }) {
   const [manualOpen, setManualOpen] = useState<boolean | null>(null);
@@ -126,7 +126,7 @@ export function TurnBlock({
       )}
       {kept.length > 0 && (!hasActivity || !open) && <div className="turn-kept">{kept}</div>}
       {system.length > 0 && <div className="turn-errors">{system}</div>}
-      {pinned.length > 0 && <div className="turn-pinned">{pinned}</div>}
+      {pinned != null && <div className="turn-pinned">{pinned}</div>}
       {footer}
     </div>
   );

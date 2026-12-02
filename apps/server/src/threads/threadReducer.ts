@@ -119,7 +119,7 @@ function squash(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-function appendResultText(state: ThreadState, turnId: string, resultText: string, changes: ChangeSet): void {
+function appendResultText(state: ThreadState, turnId: string, resultText: string, now: number, changes: ChangeSet): void {
   if (!resultText.trim()) return;
   const shown = orderedItems(state)
     .filter((m) => m.role === "assistant" && m.turnId === turnId)
@@ -135,11 +135,11 @@ function appendResultText(state: ThreadState, turnId: string, resultText: string
         ? last.text
         : null;
   if (prefixSource === null) {
-    appendAssistantText(state, turnId, resultText, changes);
+    appendAssistantText(state, turnId, resultText, changes, now);
     return;
   }
   const suffix = resultText.slice(prefixSource.length);
-  if (suffix.trim()) appendAssistantText(state, turnId, suffix, changes);
+  if (suffix.trim()) appendAssistantText(state, turnId, suffix, changes, now);
 }
 
 function findToolResultTarget(state: ThreadState, toolCallId: string): ThreadItem | undefined {
@@ -204,7 +204,7 @@ function applyTurnDone(state: ThreadState, event: Extract<ThreadEvent, { type: "
   if (busyMatch) clearPendingRequests(state, changes);
   finalizeTurnTools(state, event.turnId, now, changes);
   withoutRetryNotice(state, event.turnId, changes);
-  if (!event.isError) appendResultText(state, event.turnId, event.resultText ?? "", changes);
+  if (!event.isError) appendResultText(state, event.turnId, event.resultText ?? "", now, changes);
   if (event.isError && !state.items.has(`${event.turnId}-e`)) {
     insertItem(
       state,
@@ -352,7 +352,7 @@ function applyEvent(state: ThreadState, event: ThreadEvent, now: number, changes
       return;
     case "assistant.delta":
       closeReasoning(state, now, changes);
-      appendAssistantText(state, event.turnId, event.text, changes);
+      appendAssistantText(state, event.turnId, event.text, changes, now);
       return;
     case "context.compacted":
       applyCompaction(state, event, now, changes);

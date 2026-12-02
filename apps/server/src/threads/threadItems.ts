@@ -241,14 +241,18 @@ function freeId(state: ThreadState, base: string): string {
   return id;
 }
 
-export function appendAssistantText(state: ThreadState, turnId: string, text: string, changes: ChangeSet): void {
+export function appendAssistantText(state: ThreadState, turnId: string, text: string, changes: ChangeSet, now?: number): void {
   const last = lastItem(state);
   if (last && last.role === "assistant" && last.turnId === turnId) {
     state.items.set(last.id, { ...last, text: last.text + text });
     changes.append(last.id, text);
     return;
   }
-  insertItem(state, { id: freeId(state, `${turnId}-a`), role: "assistant", text, turnId }, changes);
+  insertItem(
+    state,
+    { id: freeId(state, `${turnId}-a`), role: "assistant", text, turnId, ...(now !== undefined ? { timestamp: now } : {}) },
+    changes
+  );
 }
 
 export function appendReasoningText(
