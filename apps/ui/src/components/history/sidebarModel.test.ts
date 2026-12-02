@@ -278,6 +278,11 @@ describe("prHead", () => {
     expect(prHead(pr(), { refs: [tracking], github }, none)?.via).toBe(tracking);
   });
 
+  test("reports no stale branch when the branch is at the PR's head, which the loaded history may not reach", () => {
+    const origin = ref("remote", "origin/feature", { target: "oid-5" });
+    expect(prHead(pr(), { refs: [origin], github }, none)).toEqual({ sha: "oid-5", via: null });
+  });
+
   test("never matches a branch by name for another repository, a fork's same-named head or an unknown repository", () => {
     const refs = [ref("remote", "origin/feature"), ref("remote", "origin/main")];
     const foreign = { ...pr(), ref: { host: "github.com", owner: "nuria", repo: "utils", number: 5 } };

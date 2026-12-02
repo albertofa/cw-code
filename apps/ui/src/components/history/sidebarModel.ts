@@ -155,7 +155,9 @@ export interface SourceHead {
 }
 
 // The commit a pull request is at in this repository: its own head when the history has it, else the
-// branch it was opened from (`via`), which may be behind GitHub until the next fetch.
+// branch it was opened from. `via` names that branch only when it is not at the PR's head, which is
+// the case until the next fetch; `inHistory` sees the loaded page only, so a head beyond it is found
+// through its branch too.
 export function prHead(
   pr: Pick<SidebarPr, "ref" | "headRefOid" | "headRefName" | "baseRefName">,
   log: Pick<HistoryLog, "refs" | "github">,
@@ -170,7 +172,7 @@ export function prHead(
     remotes.find((ref) => ref.name.startsWith("origin/")) ??
     remotes[0] ??
     log.refs.find((ref) => ref.kind === "local" && (ref.name === name || (ref.upstream !== null && remoteBranchName(ref.upstream) === name)));
-  return via ? { sha: via.target, via } : null;
+  return via ? { sha: via.target, via: via.target === pr.headRefOid ? null : via } : null;
 }
 
 export type PrTone = "merged" | "closed" | "draft" | "bad" | "warn" | "ok" | "neutral";

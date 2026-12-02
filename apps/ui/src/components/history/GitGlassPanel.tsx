@@ -36,7 +36,7 @@ import { GitGlassSidebar, GitGlassSidebarStrip, useGitGlassSidebarData, type Sec
 import { PrDetails } from "./PrDetails.js";
 import { SessionDetails } from "./SessionDetails.js";
 import { WorktreeDetails } from "./WorktreeDetails.js";
-import { defaultStash, prHead, sessionCheckout, sessionRunningIn, sidebarPrOf, stashBranch, type SidebarSectionId, type SourceHead } from "./sidebarModel.js";
+import { defaultStash, prHead, sessionCheckout, sessionRunningIn, sidebarPrOf, stashBranch, type SidebarPr, type SidebarSectionId, type SourceHead } from "./sidebarModel.js";
 import { NARROW_WIDTH } from "./gitGlassLayout.js";
 import { isEmptyQuery, matchesQuery, parseHistoryQuery, type HistorySearchScope, type HistorySearchTarget } from "./historySearch.js";
 import { usePersistedChoice, usePersistedWidth } from "./usePersistedState.js";
@@ -142,13 +142,21 @@ export function GitGlassPanel({ scope: scopeProp }: { scope: HistoryScope }) {
   const logIndex = useMemo(() => new Map((log?.commits ?? []).map((candidate, index) => [candidate.sha, index])), [log]);
   const sidebarOpen = narrow ? sidebarOverlay : sidebarSetting === "on";
   const sidebarData = useGitGlassSidebarData({ scope, sessionId, log, homePath, active: narrow || sidebarOpen });
+  const selectedPrKey = selection?.kind === "pr" ? prKey(selection.ref) : null;
+  const listedPr = useMemo(
+    () => (selectedPrKey === null ? null : (sidebarData.model.prs.find((candidate) => candidate.key === selectedPrKey) ?? null)),
+    [selectedPrKey, sidebarData.model.prs]
+  );
+  // The sidebar lists the open pull requests only while it is shown, so the selected one is kept
+  // here: hiding the sidebar must not change what the details panel shows for it.
+  const [heldPr, setHeldPr] = useState<SidebarPr | null>(null);
+  useEffect(() => {
+    if (listedPr) setHeldPr(listedPr);
+  }, [listedPr]);
+  const selectedPr = listedPr ?? (heldPr !== null && heldPr.key === selectedPrKey ? heldPr : null);
   const sourceHead = useMemo<SourceHead | null>(() => {
     if (!selection || !log) return null;
-    if (selection.kind === "pr") {
-      const key = prKey(selection.ref);
-      const pr = sidebarData.model.prs.find((candidate) => candidate.key === key);
-      return pr ? prHead(pr, log, (sha) => logIndex.has(sha)) : null;
-    }
+    if (selection.kind === "pr") return selectedPr ? prHead(selectedPr, log, (sha) => logIndex.has(sha)) : null;
     let head: string | null | undefined = null;
     if (selection.kind === "worktree") head = log.worktrees.find((worktree) => worktree.path === selection.path)?.head;
     else if (selection.kind === "session") {
@@ -156,7 +164,7 @@ export function GitGlassPanel({ scope: scopeProp }: { scope: HistoryScope }) {
       head = row ? sessionCheckout(log.worktrees, row.session)?.head : null;
     }
     return head ? { sha: head, via: null } : null;
-  }, [selection, log, logIndex, sidebarData.rows, sidebarData.model.prs]);
+  }, [selection, log, logIndex, sidebarData.rows, selectedPr]);
   const sourceSha = sourceHead?.sha ?? null;
   const selectedSha = selection?.kind === "commit" ? selection.sha : sourceSha;
   const commit = useHistoryCommit(scope, selectedSha, rev);
@@ -800,7 +808,7 @@ export function GitGlassPanel({ scope: scopeProp }: { scope: HistoryScope }) {
             }
             renderPr={(ref) => {
               const key = prKey(ref);
-              const listed = sidebarData.model.prs.find((pr) => pr.key === key);
+              const listed = selectedPr?.key === key ? selectedPr : null;
               if (sourceHead) {
                 const { via } = sourceHead;
                 const remoteHead = listed?.headRefOid ?? null;
