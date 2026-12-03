@@ -313,7 +313,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   appearance: DEFAULT_APPEARANCE,
   themePreview: null,
   notificationSounds: null,
-  reasoningExpandedByDriver: { claude: false, opencode: false, codex: false },
+  reasoningExpandedByDriver: { claude: true, opencode: true, codex: true },
   defaultModelByDriver: { claude: "", opencode: "", codex: "" },
   updates: null,
   updateRestartPending: false,

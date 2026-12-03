@@ -673,17 +673,21 @@ describe("SettingsStore", () => {
     warn.mockRestore();
   });
 
-  it("defaults reasoning to collapsed per harness and coerces with strict true", () => {
+  it("defaults reasoning to expanded per harness and coerces with strict true", () => {
     const store = new SettingsStore(tempFilePath());
     const settings = store.get();
-    expect([settings.claudeReasoningExpanded, settings.opencodeReasoningExpanded, settings.codexReasoningExpanded]).toEqual([false, false, false]);
+    expect([settings.claudeReasoningExpanded, settings.opencodeReasoningExpanded, settings.codexReasoningExpanded]).toEqual([true, true, true]);
     expect(
       store.set({
         claudeReasoningExpanded: true,
         opencodeReasoningExpanded: "yes" as unknown as boolean,
-        codexReasoningExpanded: true
+        codexReasoningExpanded: false
       })
-    ).toMatchObject({ claudeReasoningExpanded: true, opencodeReasoningExpanded: false, codexReasoningExpanded: true });
+    ).toMatchObject({ claudeReasoningExpanded: true, opencodeReasoningExpanded: false, codexReasoningExpanded: false });
+  });
+
+  it("defaults Claude in Chrome to enabled", () => {
+    expect(new SettingsStore(tempFilePath()).get().claudeChromeEnabled).toBe(true);
   });
 
   it("seeds a missing setting once and keeps the user's later choice", () => {
