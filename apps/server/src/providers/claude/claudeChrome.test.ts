@@ -21,24 +21,25 @@ describe("claudeGlobalConfigPath", () => {
 });
 
 describe("readClaudeChromeDefault", () => {
-  it("is true only when the CLI default is enabled", () => {
-    expect(readClaudeChromeDefault(writeConfig(JSON.stringify({ claudeInChromeDefaultEnabled: true })))).toBe(true);
-    expect(readClaudeChromeDefault(writeConfig(JSON.stringify({ claudeInChromeDefaultEnabled: false })))).toBe(false);
-    expect(readClaudeChromeDefault(writeConfig(JSON.stringify({})))).toBe(false);
+  it("follows the CLI default when it is set and the fallback otherwise", () => {
+    expect(readClaudeChromeDefault(false, writeConfig(JSON.stringify({ claudeInChromeDefaultEnabled: true })))).toBe(true);
+    expect(readClaudeChromeDefault(true, writeConfig(JSON.stringify({ claudeInChromeDefaultEnabled: false })))).toBe(false);
+    expect(readClaudeChromeDefault(true, writeConfig(JSON.stringify({})))).toBe(true);
+    expect(readClaudeChromeDefault(false, writeConfig(JSON.stringify({ claudeInChromeDefaultEnabled: "yes" })))).toBe(false);
   });
 
-  it("treats a missing config as off without warning", () => {
+  it("uses the fallback for a missing config without warning", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(readClaudeChromeDefault(join(tmpdir(), "missing-claude-config", ".claude.json"))).toBe(false);
-    expect(readClaudeChromeDefault(writeConfig("null"))).toBe(false);
+    expect(readClaudeChromeDefault(true, join(tmpdir(), "missing-claude-config", ".claude.json"))).toBe(true);
+    expect(readClaudeChromeDefault(false, writeConfig("null"))).toBe(false);
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 
-  it("warns and degrades to off for unreadable or malformed config", () => {
+  it("warns and uses the fallback for unreadable or malformed config", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(readClaudeChromeDefault(mkdtempSync(join(tmpdir(), "claude-chrome-dir-")))).toBe(false);
-    expect(readClaudeChromeDefault(writeConfig("{not json"))).toBe(false);
+    expect(readClaudeChromeDefault(true, mkdtempSync(join(tmpdir(), "claude-chrome-dir-")))).toBe(true);
+    expect(readClaudeChromeDefault(false, writeConfig("{not json"))).toBe(false);
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
   });

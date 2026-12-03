@@ -6,14 +6,16 @@ export function claudeGlobalConfigPath(env: NodeJS.ProcessEnv = process.env): st
   return join(env["CLAUDE_CONFIG_DIR"] || homedir(), ".claude.json");
 }
 
-export function readClaudeChromeDefault(configPath = claudeGlobalConfigPath()): boolean {
+/** The CLI's own `claudeInChromeDefaultEnabled` when it is set, else `fallback`. */
+export function readClaudeChromeDefault(fallback: boolean, configPath = claudeGlobalConfigPath()): boolean {
   try {
     const config: unknown = JSON.parse(readFileSync(configPath, "utf8"));
-    return typeof config === "object" && config !== null && (config as Record<string, unknown>)["claudeInChromeDefaultEnabled"] === true;
+    const value = typeof config === "object" && config !== null ? (config as Record<string, unknown>)["claudeInChromeDefaultEnabled"] : undefined;
+    return typeof value === "boolean" ? value : fallback;
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
-      console.warn(`claude config unreadable, Claude in Chrome setting left off: ${(err as Error).message}`);
+      console.warn(`claude config unreadable, Claude in Chrome setting left at its default: ${(err as Error).message}`);
     }
-    return false;
+    return fallback;
   }
 }
