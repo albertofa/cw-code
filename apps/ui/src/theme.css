@@ -4984,6 +4984,10 @@ body.resizing .side-resizer:active::after,
   font-style: italic;
 }
 
+.diff-line .diff-text.diff-hl {
+  color: var(--syn-fg);
+}
+
 .pty-wrap {
   height: 100%;
   background: var(--tool);
@@ -10183,30 +10187,11 @@ button.gitbar-checkout:hover {
 }
 
 .pr-detail-hunk {
+  padding: 4px 0;
   background: var(--editor);
-  font-family: var(--mono);
-  font-size: var(--t-xs);
-  overflow-x: auto;
-}
-
-.pr-detail-hunk-line {
-  padding: 1px 10px;
-  white-space: pre;
-}
-
-.pr-detail-hunk-line.hunk {
-  color: var(--accent-ink);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
-
-.pr-detail-hunk-line.add {
-  background: color-mix(in srgb, var(--success) 13%, transparent);
-  color: var(--text);
-}
-
-.pr-detail-hunk-line.del {
-  background: color-mix(in srgb, var(--danger) 13%, transparent);
-  color: var(--text);
+  font-size: max(11px, calc(var(--fs-code) - 2px));
+  line-height: 1.5;
+  tab-size: 4;
 }
 
 .pr-detail-thread-comment {
@@ -10770,6 +10755,7 @@ button.gitbar-checkout:hover {
 }
 
 .pr-files-lines {
+  tab-size: 4;
   border: 1px solid var(--border);
   border-top: 0;
   border-radius: 0 0 var(--r-md) var(--r-md);

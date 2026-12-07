@@ -27,6 +27,8 @@ import { DriverIcon } from "./DriverIcon.js";
 import { Md } from "./Markdown.js";
 import { openExternalLink } from "./externalLink.js";
 import { PrFilesPanel } from "./PrFilesPanel.js";
+import { DiffRows } from "./DiffRows.js";
+import { parseHunkLines } from "./diffParser.js";
 import { CheckLogSkeleton, PrDetailSkeleton } from "./GitHubSkeletons.js";
 import { prKey } from "./prInbox.js";
 import { useAppSettings, useAppSettingsError } from "./useAppSettings.js";
@@ -110,17 +112,11 @@ function eventVerb(kind: Extract<PrTimelineItem, { kind: "merged" | "closed" | "
   }
 }
 
-function HunkLines({ hunk }: { hunk: string }) {
+function HunkLines({ path, hunk }: { path: string; hunk: string }) {
+  const lines = useMemo(() => parseHunkLines(hunk), [hunk]);
   return (
-    <div className="pr-detail-hunk">
-      {hunk.split("\n").map((line, index) => {
-        const cls = line.startsWith("@@") ? "hunk" : line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : "ctx";
-        return (
-          <div key={index} className={`pr-detail-hunk-line ${cls}`}>
-            {line || " "}
-          </div>
-        );
-      })}
+    <div className="diff-body pr-detail-hunk">
+      <DiffRows path={path} lines={lines} numbers={false} />
     </div>
   );
 }
@@ -141,7 +137,7 @@ function ThreadCard({
           {thread.isResolved ? "Resolved" : "Unresolved"}
         </span>
       </div>
-      {thread.diffHunk && <HunkLines hunk={thread.diffHunk} />}
+      {thread.diffHunk && <HunkLines path={thread.path} hunk={thread.diffHunk} />}
       {thread.comments.map((comment, index) => (
         <div className="pr-detail-thread-comment" key={index}>
           <div className="pr-detail-thread-comment-who"><strong>{comment.author}</strong></div>

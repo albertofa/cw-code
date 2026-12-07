@@ -98,3 +98,15 @@ export function parseUnifiedDiff(text: string): DiffFile[] {
   push();
   return files;
 }
+
+/** Lines of a bare hunk body (a review thread's excerpt): no file headers, so no line numbers. */
+export function parseHunkLines(hunk: string): DiffLine[] {
+  return hunk.split("\n").map((raw): DiffLine => {
+    const line = raw.replace(/\r$/, "");
+    if (line.startsWith("@@")) return { type: "hunk", text: line };
+    if (line.startsWith("+")) return { type: "add", text: line.slice(1) };
+    if (line.startsWith("-")) return { type: "del", text: line.slice(1) };
+    if (line.startsWith("\\")) return { type: "meta", text: line };
+    return { type: "ctx", text: line.startsWith(" ") ? line.slice(1) : line };
+  });
+}

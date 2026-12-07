@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { parseUnifiedDiff } from "./diffParser.js";
+import { parseHunkLines, parseUnifiedDiff } from "./diffParser.js";
 
 const SAMPLE = `diff --git a/src/app.ts b/src/app.ts
 index 1111111..2222222 100644
@@ -57,5 +57,19 @@ describe("parseUnifiedDiff", () => {
     expect(deleted.removed).toBe(1);
 
     expect(binary.binary).toBe(true);
+  });
+});
+
+describe("parseHunkLines", () => {
+  it("classifies the lines of a bare hunk and drops the diff markers", () => {
+    const lines = parseHunkLines("@@ -1,2 +1,2 @@\n  keep\r\n-old\n+new\n\n\\ No newline at end of file");
+    expect(lines).toEqual([
+      { type: "hunk", text: "@@ -1,2 +1,2 @@" },
+      { type: "ctx", text: " keep" },
+      { type: "del", text: "old" },
+      { type: "add", text: "new" },
+      { type: "ctx", text: "" },
+      { type: "meta", text: "\\ No newline at end of file" }
+    ]);
   });
 });

@@ -5,6 +5,7 @@ import { usePrStore } from "../stores/prStore.js";
 import { prKey } from "./prInbox.js";
 import { FileIcon } from "./fileIcons.js";
 import { parseUnifiedDiff } from "./diffParser.js";
+import { DiffRows } from "./DiffRows.js";
 import { PrFilesSkeleton } from "./GitHubSkeletons.js";
 
 const STATUS_BADGE: Record<string, string> = {
@@ -51,7 +52,6 @@ export function PrFilesPanel({ prRef }: { prRef: PrRef }) {
   if (files.length === 0) return <div className="pr-files-empty">No changed files.</div>;
 
   const expanded = selected !== null && expandedPath === selected.path;
-  const shownLines = selected ? (expanded ? selected.lines : selected.lines.slice(0, MAX_DIFF_LINES)) : [];
   const truncated = selected !== null && !expanded && selected.lines.length > MAX_DIFF_LINES;
 
   return (
@@ -93,14 +93,7 @@ export function PrFilesPanel({ prRef }: { prRef: PrRef }) {
               <div className="pr-files-empty">Binary file not shown.</div>
             ) : (
               <div className="diff-body pr-files-lines">
-                {shownLines.map((line, index) => (
-                  <div key={index} className={`diff-line ${line.type}`}>
-                    <span className="diff-number">{line.oldNumber ?? ""}</span>
-                    <span className="diff-number">{line.newNumber ?? ""}</span>
-                    <span className="diff-gutter">{line.type === "add" ? "+" : line.type === "del" ? "−" : line.type === "hunk" ? "⋯" : ""}</span>
-                    <span className="diff-text">{line.text || " "}</span>
-                  </div>
-                ))}
+                <DiffRows path={selected.path} lines={selected.lines} limit={expanded ? undefined : MAX_DIFF_LINES} />
               </div>
             )}
             {truncated && (
