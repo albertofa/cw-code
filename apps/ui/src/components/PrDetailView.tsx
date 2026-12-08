@@ -372,10 +372,15 @@ export function PrDetailView({ prRef }: { prRef: PrRef }) {
                 <code>{detail.baseRefName}</code> from <code>{detail.headRefName}</code>
               </span>
             </div>
+            <PrMetaRow detail={detail} />
 
             <LinkedSessionsBar
+              detail={detail}
               barState={barState}
               mainSession={mainSession}
+              linkedSessions={linkedSessions}
+              workflows={workflows}
+              suggested={suggested}
               onOpenSession={openSession}
               onRunWorkflow={openWorkflow}
             />
@@ -399,46 +404,34 @@ export function PrDetailView({ prRef }: { prRef: PrRef }) {
               </span>
             </div>
 
-            <div className="pr-detail-cols">
-              <div className="pr-detail-main">
-                {activeTab === "conversation" && (
-                  <ConversationTab
-                    detail={detail}
-                    newSinceIndex={newSinceIndex}
-                    sessionTitle={mainSession?.title ?? null}
-                    onSendThread={sendThreadToSession}
-                    onGoToChecks={() => setPrTab("checks")}
-                    commitOpener={commitOpener}
-                  />
-                )}
-                {activeTab === "commits" && <CommitsTab detail={detail} commitOpener={commitOpener} />}
-                {activeTab === "checks" && (
-                  <ChecksTab
-                    checkGroups={checkGroups}
-                    selectedIndex={selectedCheckIndex}
-                    selectedCheck={selectedCheck}
-                    onSelectCheck={setSelectedCheckIndex}
-                    log={checkLog}
-                    logLoading={checkLogLoading}
-                    logError={checkLogError}
-                    onRetryLog={onRetryLog}
-                    expandedLogRunId={expandedLogRunId}
-                    onExpandLog={setExpandedLogRunId}
-                    fixCi={fixCi}
-                  />
-                )}
-                {activeTab === "files" && <PrFilesPanel prRef={prRef} />}
-              </div>
-
-              <SideColumn
-                detail={detail}
-                linkedSessions={linkedSessions}
-                workflows={workflows}
-                suggested={suggested}
-                babysitter={babysitter}
-                onOpenSession={openSession}
-                onRunWorkflow={openWorkflow}
-              />
+            <div className="pr-detail-main">
+              {activeTab === "conversation" && (
+                <ConversationTab
+                  detail={detail}
+                  newSinceIndex={newSinceIndex}
+                  sessionTitle={mainSession?.title ?? null}
+                  onSendThread={sendThreadToSession}
+                  onGoToChecks={() => setPrTab("checks")}
+                  commitOpener={commitOpener}
+                />
+              )}
+              {activeTab === "commits" && <CommitsTab detail={detail} commitOpener={commitOpener} />}
+              {activeTab === "checks" && (
+                <ChecksTab
+                  checkGroups={checkGroups}
+                  selectedIndex={selectedCheckIndex}
+                  selectedCheck={selectedCheck}
+                  onSelectCheck={setSelectedCheckIndex}
+                  log={checkLog}
+                  logLoading={checkLogLoading}
+                  logError={checkLogError}
+                  onRetryLog={onRetryLog}
+                  expandedLogRunId={expandedLogRunId}
+                  onExpandLog={setExpandedLogRunId}
+                  fixCi={fixCi}
+                />
+              )}
+              {activeTab === "files" && <PrFilesPanel prRef={prRef} />}
             </div>
           </div>
         )}
@@ -447,82 +440,159 @@ export function PrDetailView({ prRef }: { prRef: PrRef }) {
   );
 }
 
+const REVIEWER_STATE: Record<PrDetail["reviewers"][number]["state"], { label: string; tone: string; icon: LucideIcon }> = {
+  APPROVED: { label: "Approved", tone: "ok", icon: CircleCheck },
+  CHANGES_REQUESTED: { label: "Changes requested", tone: "bad", icon: CircleX },
+  COMMENTED: { label: "Commented", tone: "", icon: MessageSquare },
+  PENDING: { label: "Review pending", tone: "", icon: Eye }
+};
+
+function PrMetaRow({ detail }: { detail: PrDetail }) {
+  return (
+    <div className="pr-detail-meta">
+      {detail.reviewers.length > 0 && (
+        <div className="pr-detail-meta-group">
+          <span className="pr-detail-meta-title">Reviewers</span>
+          <div className="pr-detail-meta-values">
+            {detail.reviewers.map((reviewer) => {
+              const state = REVIEWER_STATE[reviewer.state];
+              return (
+                <span className={`pr-detail-reviewer ${state.tone}`} key={reviewer.login} title={`${reviewer.login}: ${state.label}`}>
+                  <state.icon size={12} aria-hidden="true" />
+                  {reviewer.login}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <span className="grow" />
+      {detail.labels.length > 0 && (
+        <div className="pr-detail-meta-group">
+          <span className="pr-detail-meta-title">Labels</span>
+          <div className="pr-detail-meta-values">
+            {detail.labels.map((label) => (
+              <span className="pr-detail-label" key={label} title={label} style={labelChipStyle(detail.labelColors, label)}>{label}</span>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="pr-detail-meta-group">
+        <span className="pr-detail-meta-title">Head</span>
+        <div className="pr-detail-meta-values">
+          <code title={detail.headRefOid}>{shortSha(detail.headRefOid)}</code>
+        </div>
+      </div>
+      <div className="pr-detail-meta-group">
+        <span className="pr-detail-meta-title">Updated</span>
+        <div className="pr-detail-meta-values">
+          <time dateTime={new Date(detail.updatedAt).toISOString()} title={new Date(detail.updatedAt).toLocaleString()}>
+            {ageLabel(detail.updatedAt)} ago
+          </time>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function LinkedSessionsBar({
+  detail,
   barState,
   mainSession,
+  linkedSessions,
+  workflows,
+  suggested,
   onOpenSession,
   onRunWorkflow
 }: {
+  detail: PrDetail;
   barState: LinkedBarState;
   mainSession: Session | null;
+  linkedSessions: Session[];
+  workflows: PrWorkflow[];
+  suggested: PrWorkflow | null;
   onOpenSession: (sessionId: string) => void;
   onRunWorkflow: (workflowId: string, continueSessionId?: string) => void;
 }) {
-  if (barState.kind === "babysit") {
-    return (
-      <div className="pr-detail-linkbar">
-        <Activity size={13} className="babysit-icon" aria-hidden="true" />
-        <span className="pr-detail-linkbar-text">
-          {barState.workflow.label} is running in <strong>{barState.session.title}</strong>. Follow up in that session.
-        </span>
-        <button className="pr-detail-btn primary" onClick={() => onOpenSession(barState.session.id)}>Open session</button>
-      </div>
-    );
-  }
-  if (barState.kind === "continue") {
-    return (
-      <div className="pr-detail-linkbar">
-        <DriverIcon driver={barState.session.driver} size={13} />
-        <span className="pr-detail-linkbar-text">
-          Your review session <strong>{barState.session.title}</strong> is behind the current head.
-        </span>
-        <button className="pr-detail-btn" onClick={() => onOpenSession(barState.session.id)}>Open session</button>
-        <button className="pr-detail-btn primary" onClick={() => onRunWorkflow(barState.workflowId, barState.session.id)}>
-          <RefreshCw size={13} aria-hidden="true" />
-          Re-review changes
-        </button>
-      </div>
-    );
-  }
-  if (barState.kind === "open") {
-    const suggested = barState.suggested;
-    return (
-      <div className="pr-detail-linkbar">
-        <DriverIcon driver={barState.session.driver} size={13} />
-        <span className="pr-detail-linkbar-text">
-          Linked to <strong>{barState.session.title}</strong>.
-        </span>
-        <button className="pr-detail-btn primary" onClick={() => onOpenSession(barState.session.id)}>Open session</button>
-        {suggested && (
-          <button className="pr-detail-btn" onClick={() => onRunWorkflow(suggested.id)}>
-            {suggested.label}
-          </button>
-        )}
-      </div>
-    );
-  }
-  if (barState.kind === "run") {
-    return (
-      <div className="pr-detail-linkbar empty">
-        <span className="pr-detail-linkbar-text">No cw-code session is linked to this pull request.</span>
-        <button className="pr-detail-btn primary" onClick={() => onRunWorkflow(barState.workflowId)}>Run workflow</button>
-      </div>
-    );
-  }
-  if (mainSession) {
-    return (
-      <div className="pr-detail-linkbar">
-        <DriverIcon driver={mainSession.driver} size={13} />
-        <span className="pr-detail-linkbar-text">
-          Linked to <strong>{mainSession.title}</strong>.
-        </span>
-        <button className="pr-detail-btn" onClick={() => onOpenSession(mainSession.id)}>Open session</button>
-      </div>
-    );
-  }
+  const orderedWorkflows = useMemo(() => {
+    const enabled = workflows.filter((w) => w.enabled);
+    if (!suggested) return enabled;
+    return [suggested, ...enabled.filter((w) => w.id !== suggested.id)];
+  }, [workflows, suggested]);
+
+  const barSession = barState.kind === "babysit" || barState.kind === "continue" || barState.kind === "open" ? barState.session : mainSession;
+  const otherSessions = linkedSessions.filter((session) => session.id !== barSession?.id);
+
   return (
-    <div className="pr-detail-linkbar empty">
-      <span className="pr-detail-linkbar-text">No cw-code session is linked to this pull request.</span>
+    <div className={`pr-detail-linkbar${barSession ? "" : " unlinked"}`}>
+      {barState.kind === "babysit" ? (
+        <>
+          <Activity size={13} className="babysit-icon" aria-hidden="true" />
+          <span className="pr-detail-linkbar-text">
+            {barState.workflow.label} is running in <strong>{barState.session.title}</strong>. Follow up in that session.
+          </span>
+          <button className="pr-detail-btn primary" onClick={() => onOpenSession(barState.session.id)}>Open session</button>
+        </>
+      ) : barState.kind === "continue" ? (
+        <>
+          <DriverIcon driver={barState.session.driver} size={13} />
+          <span className="pr-detail-linkbar-text">
+            Your review session <strong>{barState.session.title}</strong> is behind the current head.
+          </span>
+          <button className="pr-detail-btn" onClick={() => onOpenSession(barState.session.id)}>Open session</button>
+          <button className="pr-detail-btn primary" onClick={() => onRunWorkflow(barState.workflowId, barState.session.id)}>
+            <RefreshCw size={13} aria-hidden="true" />
+            Re-review changes
+          </button>
+        </>
+      ) : barSession ? (
+        <>
+          <DriverIcon driver={barSession.driver} size={13} />
+          <span className="pr-detail-linkbar-text">
+            Linked to <strong>{barSession.title}</strong>.
+          </span>
+          <button className={`pr-detail-btn${barState.kind === "open" ? " primary" : ""}`} onClick={() => onOpenSession(barSession.id)}>
+            Open session
+          </button>
+        </>
+      ) : (
+        <span className="pr-detail-linkbar-text">No cw-code session is linked to this pull request.</span>
+      )}
+      {barState.kind !== "babysit" && orderedWorkflows.length > 0 && (
+        <div className="pr-detail-linkbar-workflows">
+          {orderedWorkflows.map((workflow) => {
+            const Icon = workflowIcon(workflow.icon);
+            const isSuggested = workflow.id === suggested?.id;
+            return (
+              <button
+                key={workflow.id}
+                className={`pr-detail-btn${isSuggested && !barSession ? " primary" : ""}`}
+                title={isSuggested ? `${workflow.label} (suggested)` : workflow.label}
+                onClick={() => onRunWorkflow(workflow.id)}
+              >
+                <Icon size={13} aria-hidden="true" />
+                {workflow.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {otherSessions.length > 0 && (
+        <div className="pr-detail-linkbar-sessions">
+          <span className="pr-detail-linkbar-label">Other sessions</span>
+          {otherSessions.map((session) => (
+            <button
+              className="pr-detail-btn sm"
+              key={session.id}
+              title={`${linkFor(session, detail.ref)?.origin ?? "linked"} · ${ageLabel(session.updatedAt)} ago`}
+              onClick={() => onOpenSession(session.id)}
+            >
+              <DriverIcon driver={session.driver} size={12} />
+              <span className="pr-detail-linkbar-session-title">{session.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -892,102 +962,5 @@ function ChecksTab({
         )}
       </div>
     </div>
-  );
-}
-
-function SideColumn({
-  detail,
-  linkedSessions,
-  workflows,
-  suggested,
-  babysitter,
-  onOpenSession,
-  onRunWorkflow
-}: {
-  detail: PrDetail;
-  linkedSessions: Session[];
-  workflows: PrWorkflow[];
-  suggested: PrWorkflow | null;
-  babysitter: { session: Session; workflow: PrWorkflow } | null;
-  onOpenSession: (sessionId: string) => void;
-  onRunWorkflow: (workflowId: string) => void;
-}) {
-  const orderedWorkflows = useMemo(() => {
-    const enabled = workflows.filter((w) => w.enabled);
-    if (!suggested) return enabled;
-    return [suggested, ...enabled.filter((w) => w.id !== suggested.id)];
-  }, [workflows, suggested]);
-
-  return (
-    <aside className="pr-detail-side">
-      <div className="pr-detail-side-block">
-        <div className="pr-detail-side-title">cw-code sessions<span className="grow" /><span className="faint">{linkedSessions.length}</span></div>
-        {linkedSessions.length === 0 && <div className="pr-detail-side-empty">None yet.</div>}
-        {linkedSessions.map((session) => (
-          <button className="pr-detail-session-row" key={session.id} onClick={() => onOpenSession(session.id)}>
-            <DriverIcon driver={session.driver} size={13} />
-            <span className="pr-detail-session-copy">
-              <span>{session.title}</span>
-              <span className="pr-detail-session-meta">{linkFor(session, detail.ref)?.origin ?? "linked"} · {ageLabel(session.updatedAt)} ago</span>
-            </span>
-            <ChevronRight size={13} aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-      <div className="pr-detail-side-block">
-        <div className="pr-detail-side-title">Run workflow</div>
-        {babysitter ? (
-          <div className="pr-detail-side-empty">
-            {babysitter.workflow.label} is running in “{babysitter.session.title}”. Follow up in that session.
-          </div>
-        ) : (
-          <div className="pr-detail-side-workflows">
-            {orderedWorkflows.map((workflow) => {
-              const Icon = workflowIcon(workflow.icon);
-              return (
-                <button
-                  key={workflow.id}
-                  className={`pr-detail-btn workflow${workflow.id === suggested?.id ? " primary" : ""}`}
-                  onClick={() => onRunWorkflow(workflow.id)}
-                >
-                  <Icon size={13} aria-hidden="true" />
-                  {workflow.label}
-                  {workflow.id === suggested?.id && <span className="pr-detail-suggested-tag">suggested</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-      <div className="pr-detail-side-block">
-        <div className="pr-detail-side-title">Reviewers</div>
-        {detail.reviewers.length === 0 && <div className="pr-detail-side-empty">No reviewers requested.</div>}
-        {detail.reviewers.map((reviewer) => (
-          <div className="pr-detail-reviewer-row" key={reviewer.login}>
-            <span>{reviewer.login}</span>
-            <span className="grow" />
-            {reviewer.state === "APPROVED" && <span title="Approved"><CircleCheck size={14} className="ok" aria-hidden="true" /></span>}
-            {reviewer.state === "CHANGES_REQUESTED" && <span title="Changes requested"><CircleX size={14} className="bad" aria-hidden="true" /></span>}
-            {reviewer.state === "COMMENTED" && <span title="Commented"><MessageSquare size={14} aria-hidden="true" /></span>}
-            {reviewer.state === "PENDING" && <span title="Pending"><Eye size={14} aria-hidden="true" /></span>}
-          </div>
-        ))}
-      </div>
-      <div className="pr-detail-side-block">
-        <div className="pr-detail-side-title">Labels</div>
-        <div className="pr-detail-labels">
-          {detail.labels.length === 0 && <span className="faint">None</span>}
-          {detail.labels.map((label) => (
-            <span className="pr-detail-label" key={label} title={label} style={labelChipStyle(detail.labelColors, label)}>{label}</span>
-          ))}
-        </div>
-      </div>
-      <div className="pr-detail-side-block last">
-        <div className="pr-detail-side-title">Details</div>
-        <div className="pr-detail-detail-row"><span className="faint">Repository</span><span className="grow" />{detail.ref.owner}/{detail.ref.repo}</div>
-        <div className="pr-detail-detail-row"><span className="faint">Head SHA</span><span className="grow" /><code>{shortSha(detail.headRefOid)}</code></div>
-        <div className="pr-detail-detail-row"><span className="faint">Updated</span><span className="grow" />{ageLabel(detail.updatedAt)} ago</div>
-      </div>
-    </aside>
   );
 }
