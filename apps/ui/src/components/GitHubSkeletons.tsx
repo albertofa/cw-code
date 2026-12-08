@@ -74,36 +74,21 @@ export function PrDetailSkeleton() {
           </span>
         ))}
       </div>
-      <div className="pr-detail-cols">
-        <div className="pr-detail-main">
-          {[["92%", "84%", "61%"], ["76%", "40%"]].map((lines, i) => (
-            <div key={i} className="pr-detail-comment">
-              <div className="skel-line skel-comment-head">
-                <Bone w={20} h={20} round />
-                <Bone w={84} h={9} />
-                <Bone w={56} h={8} />
-              </div>
-              <div className="skel-comment-body">
-                {lines.map((w) => (
-                  <Bone key={w} w={w} h={9} />
-                ))}
-              </div>
+      <div className="pr-detail-main">
+        {[["92%", "84%", "61%"], ["76%", "40%"]].map((lines, i) => (
+          <div key={i} className="pr-detail-comment">
+            <div className="skel-line skel-comment-head">
+              <Bone w={20} h={20} round />
+              <Bone w={84} h={9} />
+              <Bone w={56} h={8} />
             </div>
-          ))}
-        </div>
-        <div className="pr-detail-side">
-          {[2, 3, 2].map((count, i, all) => (
-            <div key={i} className={`pr-detail-side-block skel-side-block${i === all.length - 1 ? " last" : ""}`}>
-              <Bone w={72} h={8} />
-              {Array.from({ length: count }, (_, j) => (
-                <div key={j} className="skel-line">
-                  <Bone w={16} h={16} round />
-                  <Bone w={j % 2 === 0 ? "62%" : "48%"} h={9} />
-                </div>
+            <div className="skel-comment-body">
+              {lines.map((w) => (
+                <Bone key={w} w={w} h={9} />
               ))}
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     </SkeletonRegion>
   );

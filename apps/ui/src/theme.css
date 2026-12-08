@@ -9774,17 +9774,6 @@ button.gitbar-checkout:hover {
   font-size: var(--t-xs);
 }
 
-.pr-detail-btn.workflow {
-  justify-content: flex-start;
-  width: 100%;
-}
-
-.pr-detail-suggested-tag {
-  margin-left: auto;
-  color: var(--faint);
-  font-size: var(--t-3xs);
-}
-
 .pr-detail-title-row {
   display: flex;
   align-items: flex-start;
@@ -9811,7 +9800,7 @@ button.gitbar-checkout:hover {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin: 10px 0 16px;
+  margin: 10px 0 12px;
   color: var(--muted);
   font-size: var(--t-sm);
 }
@@ -9874,10 +9863,72 @@ button.gitbar-checkout:hover {
   background: var(--accent-fill);
 }
 
+.pr-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  margin: 4px 0 20px;
+  color: var(--dim);
+  font-size: var(--t-sm);
+}
+
+.pr-detail-meta-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pr-detail-meta-title {
+  color: var(--faint);
+  font-size: var(--t-2xs);
+  font-weight: 500;
+}
+
+.pr-detail-meta-values {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  min-height: 20px;
+}
+
+.pr-detail-meta-values code {
+  font-family: var(--mono);
+  font-size: var(--t-xs);
+}
+
+.pr-detail-linkbar-label {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-weight: 500;
+}
+
+.pr-detail-reviewer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  background: var(--raised);
+  font-size: var(--t-xs);
+  line-height: 18px;
+}
+
+.pr-detail-reviewer.ok svg {
+  color: var(--success);
+}
+
+.pr-detail-reviewer.bad svg {
+  color: var(--danger);
+}
+
 .pr-detail-linkbar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   padding: 10px 12px;
   margin-bottom: 16px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
@@ -9885,16 +9936,40 @@ button.gitbar-checkout:hover {
   border-radius: var(--r-md);
 }
 
-.pr-detail-linkbar.empty {
+.pr-detail-linkbar.unlinked {
   border-color: var(--border);
   background: var(--bg-deep);
 }
 
 .pr-detail-linkbar-text {
-  flex: 1;
+  flex: 1 1 240px;
   min-width: 0;
   color: var(--dim);
   font-size: var(--t-sm);
+}
+
+.pr-detail-linkbar-workflows,
+.pr-detail-linkbar-sessions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pr-detail-linkbar-workflows {
+  margin-left: 14px;
+}
+
+.pr-detail-linkbar-sessions {
+  flex-basis: 100%;
+}
+
+.pr-detail-linkbar-session-title {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pr-detail-linkbar-text strong {
@@ -9955,13 +10030,6 @@ button.gitbar-checkout:hover {
 
 .pr-detail-tabs-stat .del {
   color: var(--danger);
-}
-
-.pr-detail-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px;
-  gap: 28px;
-  align-items: start;
 }
 
 .pr-detail-main {
@@ -10528,93 +10596,7 @@ button.gitbar-checkout:hover {
   font-size: var(--t-sm);
 }
 
-.pr-detail-side {
-  display: flex;
-  flex-direction: column;
-}
-
-.pr-detail-side-block {
-  padding-bottom: 14px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.pr-detail-side-block.last {
-  border-bottom: 0;
-  margin-bottom: 0;
-}
-
-.pr-detail-side-title {
-  display: flex;
-  align-items: center;
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: var(--t-xs);
-  font-weight: 500;
-}
-
-.pr-detail-side-empty {
-  color: var(--faint);
-  font-size: var(--t-xs);
-  margin-bottom: 6px;
-}
-
-.pr-detail-session-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 9px;
-  margin-bottom: 6px;
-  background: var(--bg-deep);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  color: var(--dim);
-  font-family: var(--sans);
-  font-size: var(--t-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.pr-detail-session-row:hover {
-  border-color: color-mix(in srgb, var(--border) 40%, var(--text));
-}
-
-.pr-detail-session-copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  color: var(--text);
-}
-
-.pr-detail-session-meta {
-  color: var(--muted);
-  font-size: var(--t-2xs);
-}
-
-.pr-detail-side-workflows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pr-detail-reviewer-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 0;
-  color: var(--dim);
-  font-size: var(--t-sm);
-}
-
-.pr-detail-labels {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-/* Clips with an ellipsis so a long label stays inside the 270px side column. */
+/* Clips with an ellipsis so a long label never overflows the header row. */
 .pr-detail-label {
   max-width: 100%;
   overflow: hidden;
@@ -10628,15 +10610,6 @@ button.gitbar-checkout:hover {
   font-weight: 500;
   line-height: 18px;
   white-space: nowrap;
-}
-
-.pr-detail-detail-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 0;
-  color: var(--dim);
-  font-size: var(--t-sm);
 }
 
 .pr-files-layout {
