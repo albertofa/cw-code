@@ -9,6 +9,7 @@ import { DriverIcon } from "./DriverIcon.js";
 import { Md, StreamingMd } from "./Markdown.js";
 import { ReasoningBlock } from "./ReasoningBlock.js";
 import { ToolCard } from "./ToolCard.js";
+import { UserMarkdown } from "./UserMarkdown.js";
 import { useNotifs } from "./Notifications.js";
 import { ipcErrorMessage } from "./ipcError.js";
 import { orderToolsForDisplay } from "./toolSummaries.js";
@@ -46,7 +47,9 @@ function ChildItem({
   if (item.role === "user") {
     return (
       <div className="msg-user-wrap">
-        <div className="msg-user">{item.text}</div>
+        <div className="msg-user">
+          <UserMarkdown text={item.text} />
+        </div>
       </div>
     );
   }

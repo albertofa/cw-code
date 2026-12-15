@@ -1796,6 +1796,29 @@ body.session-dragging * {
   word-break: break-word;
 }
 
+.msg-user strong,
+.msg-user-heading {
+  color: var(--md-strong);
+  font-weight: 600;
+}
+
+.msg-user code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: var(--md-code-bg);
+  border-radius: 0.4em;
+  padding: 0.1em 0.35em;
+}
+
+.msg-user code.msg-user-fence {
+  display: block;
+  margin: 4px 0;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  white-space: pre;
+  overflow-x: auto;
+}
+
 .msg-meta {
   display: flex;
   align-items: center;

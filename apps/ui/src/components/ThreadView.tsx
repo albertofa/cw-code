@@ -50,6 +50,7 @@ import { ImageThumb } from "./ImageThumb.js";
 import { ThreadVisibleContext } from "./threadVisibility.js";
 import { toolAvailability } from "./toolTabs.js";
 import { SkillChip } from "./SkillChip.js";
+import { UserMarkdown } from "./UserMarkdown.js";
 import { skillSegments } from "./skillSegments.js";
 import { findSkillReferences } from "@cw-code/shared/skillMentions";
 import { useSessionSkillNames } from "../stores/sessionSkillsStore.js";
@@ -120,9 +121,14 @@ const UserMessage = memo(function UserMessage({
             />
           ) : (
             <span key={i}>
-              {skillSegments(seg.value, findSkillReferences(seg.value, skills)).map((part, j) =>
-                part.kind === "skill" ? <SkillChip key={j} name={part.name} raw={part.raw} /> : part.value
-              )}
+              <UserMarkdown
+                text={seg.value}
+                renderText={(value) =>
+                  skillSegments(value, findSkillReferences(value, skills)).map((part, j) =>
+                    part.kind === "skill" ? <SkillChip key={j} name={part.name} raw={part.raw} /> : part.value
+                  )
+                }
+              />
             </span>
           )
         )}
