@@ -7,10 +7,32 @@ describe("parseUserInline", () => {
       { kind: "text", value: "use " },
       { kind: "code", value: "curl -u" },
       { kind: "text", value: " with " },
-      { kind: "strong", value: "care" },
+      { kind: "strong", children: [{ kind: "text", value: "care" }] },
       { kind: "text", value: ", " },
-      { kind: "em", value: "really" }
+      { kind: "em", children: [{ kind: "text", value: "really" }] }
     ]);
+  });
+
+  it("parses inline code inside bold and keeps trailing punctuation outside emphasis", () => {
+    expect(parseUserInline("**run `foo`** and *this*.")).toEqual([
+      { kind: "strong", children: [{ kind: "text", value: "run " }, { kind: "code", value: "foo" }] },
+      { kind: "text", value: " and " },
+      { kind: "em", children: [{ kind: "text", value: "this" }] },
+      { kind: "text", value: "." }
+    ]);
+  });
+
+  it("keeps glob wildcards literal even when several share a line", () => {
+    for (const text of [
+      "check src/*.ts and test/*.ts",
+      "**/*.md and **/*.txt",
+      "src/**/foo/**/*.ts",
+      "**/node_modules/**",
+      "match .* then .*?",
+      "***x***"
+    ]) {
+      expect(parseUserInline(text)).toEqual([{ kind: "text", value: text }]);
+    }
   });
 
   it("leaves markers inside code alone", () => {
@@ -29,7 +51,7 @@ describe("parseUserMarkdown", () => {
     expect(parseUserMarkdown("## Facts `x`\n- one\n- **two**")).toEqual([
       { kind: "heading", children: [{ kind: "text", value: "Facts " }, { kind: "code", value: "x" }] },
       { kind: "text", value: "\n- one\n- " },
-      { kind: "strong", value: "two" }
+      { kind: "strong", children: [{ kind: "text", value: "two" }] }
     ]);
   });
 
@@ -42,7 +64,7 @@ describe("parseUserMarkdown", () => {
       { kind: "text", value: "run:\n" },
       { kind: "fence", value: "echo **hi**" },
       { kind: "text", value: "then " },
-      { kind: "em", value: "go" }
+      { kind: "em", children: [{ kind: "text", value: "go" }] }
     ]);
   });
 

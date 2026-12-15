@@ -10,9 +10,9 @@ function renderInline(node: UserInline, key: number, renderText: (value: string)
     case "code":
       return <code key={key}>{node.value}</code>;
     case "strong":
-      return <strong key={key}>{renderText(node.value)}</strong>;
+      return <strong key={key}>{node.children.map((child, i) => renderInline(child, i, renderText))}</strong>;
     case "em":
-      return <em key={key}>{renderText(node.value)}</em>;
+      return <em key={key}>{node.children.map((child, i) => renderInline(child, i, renderText))}</em>;
   }
 }
 

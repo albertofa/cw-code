@@ -6,13 +6,27 @@
 export type UserInline =
   | { kind: "text"; value: string }
   | { kind: "code"; value: string }
-  | { kind: "strong"; value: string }
-  | { kind: "em"; value: string };
+  | { kind: "strong"; children: UserInline[] }
+  | { kind: "em"; children: UserInline[] };
 
 export type UserMdNode = UserInline | { kind: "heading"; children: UserInline[] } | { kind: "fence"; value: string };
 
-const INLINE =
-  /`([^`\n]+)`|\*\*(?=\S)(.+?)(?<=\S)\*\*(?!\*)|(?<![\w*])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![\w*])/g;
+// Emphasis delimiters are strict so wildcards stay literal: an opener is never preceded by a
+// word character, `*`, `/`, `\` or `.`, nor followed by whitespace, `*`, `/` or `.` (so `src/*.ts`,
+// `**/x` and `.*` never open), and a closer is never preceded by whitespace, `*` or `/`, nor
+// followed by a word character, `*` or `/`.
+const OPEN_BEFORE = String.raw`(?<![\w*/\\.])`;
+const OPEN_AFTER = String.raw`(?=[^\s*/.])`;
+const CLOSE_BEFORE = String.raw`(?<=[^\s*/])`;
+const CLOSE_AFTER = String.raw`(?![\w*/])`;
+const INLINE = new RegExp(
+  [
+    "`([^`\\n]+)`",
+    `${OPEN_BEFORE}\\*\\*${OPEN_AFTER}(.+?)${CLOSE_BEFORE}\\*\\*${CLOSE_AFTER}`,
+    `${OPEN_BEFORE}\\*${OPEN_AFTER}(.+?)${CLOSE_BEFORE}\\*${CLOSE_AFTER}`
+  ].join("|"),
+  "g"
+);
 const HEADING = /^#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
@@ -23,8 +37,8 @@ export function parseUserInline(line: string): UserInline[] {
     const start = match.index;
     if (start > cursor) out.push({ kind: "text", value: line.slice(cursor, start) });
     if (match[1] !== undefined) out.push({ kind: "code", value: match[1] });
-    else if (match[2] !== undefined) out.push({ kind: "strong", value: match[2] });
-    else out.push({ kind: "em", value: match[3] });
+    else if (match[2] !== undefined) out.push({ kind: "strong", children: parseUserInline(match[2]) });
+    else out.push({ kind: "em", children: parseUserInline(match[3]) });
     cursor = start + match[0].length;
   }
   if (cursor < line.length) out.push({ kind: "text", value: line.slice(cursor) });
