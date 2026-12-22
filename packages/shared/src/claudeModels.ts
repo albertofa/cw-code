@@ -1,6 +1,8 @@
 export const CLAUDE_CURATED_MODELS: Array<{ id: string; label: string }> = [
+  { id: "claude-opus-5-6", label: "Opus 5.6" },
   { id: "claude-opus-5-5", label: "Opus 5.5" },
   { id: "claude-opus-5", label: "Opus 5" },
+  { id: "claude-sonnet-5-6", label: "Sonnet 5.6" },
   { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
   { id: "claude-sonnet-5", label: "Sonnet 5" },
   { id: "fable", label: "Fable 5.2" },
