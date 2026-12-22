@@ -821,12 +821,16 @@ describe("SettingsStore", () => {
     expect(store.set({ panelAnimationMs: 900 }).panelAnimationMs).toBe(400);
   });
 
-  it("defaults every harness default model to empty", () => {
+  it("defaults Claude to Opus 5.6 and the other harness default models to empty", () => {
     expect(new SettingsStore(tempFilePath()).get()).toMatchObject({
-      claudeDefaultModel: "",
+      claudeDefaultModel: "claude-opus-5-6",
       codexDefaultModel: "",
       opencodeDefaultModel: ""
     });
+  });
+
+  it("lets the Claude default model be cleared to the CLI default", () => {
+    expect(new SettingsStore(tempFilePath()).set({ claudeDefaultModel: "" }).claudeDefaultModel).toBe("");
   });
 
   it("trims harness default models and resets non-strings to empty", () => {
